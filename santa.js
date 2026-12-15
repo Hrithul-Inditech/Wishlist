@@ -1,24 +1,27 @@
 // Santa peeks in from the left or right edge of the screen every so often, waves, and says a Christmas wish.
-// Tap him for a laugh and a carol. He stays away while someone is typing or has a tag open.
+// Tap him for a belly laugh and a carol, or tap his nose. He stays away while someone is typing or has a tag open.
 import * as THREE from 'three';
 import { play, say, hush, soundOn, setSound } from './sound.js';
 
 const FIRST = 6000, EVERY = [28000, 55000]; // ms before the first visit, and between visits
 const WISHES = [
-  'Merry Christmas! May your day be full of joy.',
-  'Have you been good this year? I think you have!',
-  'Wishing you a warm and happy Christmas!',
-  'See you at the X-citing Carnival on the 26th!',
-  'Have you added your wishes? My elves are waiting!',
-  'May your stocking be full and your heart be light.',
-  'Peace, love and plenty of cake to you!',
-  'Shhh! Keep your Secret Santa a secret.',
-  'The reindeer say hello, and so do I!',
-  'May your new year sparkle like this tree!',
-  'Save me a cookie or two, will you?',
-  'Season\'s greetings to you and your family!',
+  'Merry Christmas! I\'ve checked the list twice. You made it!',
+  'Have you been good this year? Never mind, I saw everything.',
+  'See you at the X-citing Carnival on the 26th! I\'ll be the one in red.',
+  'My doctor said fewer cookies. So I found a new doctor!',
+  'I tried the gym once. The chimney was not impressed.',
+  'Wishing you a Christmas as round and jolly as my belly!',
+  'Rudolph says hello. He also ate your carrots.',
+  'Shhh! Keep your Secret Santa a secret. I\'m watching!',
+  'Added your wishes yet? My elves are getting bored!',
+  'May your tea be hot and your meetings be cancelled!',
+  'Peace, love and an unreasonable amount of cake to you!',
+  'Merry Christmas! Now, where did I park the sleigh?',
+  'May your stocking be full and your inbox be empty!',
+  'Happy holidays to you and your whole family!',
 ];
-const CHEERS = ['Wonderful choice! I\'m adding it to my list.', 'Ooh, lovely! The elves will like that one.', 'Noted! I\'m checking my list twice.'];
+const CHEERS = ['Wonderful choice! It\'s on my list.', 'Ooh, lovely! I want one too.', 'Noted! The elves are on it. Probably.'];
+const NOSE = ['Honk! Hey, that\'s my nose!', 'Careful, it\'s attached!', 'Wrong nose! Rudolph\'s is the shiny one.'];
 
 const TALL = 1.43, LEAN = 0.65; // canvas height / width; how far he leans in (radians)
 const RM = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -56,20 +59,19 @@ function build() {
   const rim = new THREE.DirectionalLight(0xffb0c0, 0.9); rim.position.set(2, 1, -4); flip.add(rim);
 
   const mat = (color, roughness = 0.8) => new THREE.MeshStandardMaterial({ color, roughness });
-  const red = mat(0xb3152b), fur = new THREE.MeshStandardMaterial({ color: 0xfff6ea, roughness: 1, emissive: 0x4a3c34 }), skin = mat(0xf2b893, 0.7), blush = mat(0xe58a78, 0.8), green = mat(0x1f4a33), dark = mat(0x22100e, 0.25), mouthM = mat(0x5a0f1f), gold = new THREE.MeshStandardMaterial({ color: 0xe9c46a, roughness: 0.35, metalness: 0.4 });
+  const red = mat(0xb3152b), fur = new THREE.MeshStandardMaterial({ color: 0xfff6ea, roughness: 1, emissive: 0x4a3c34 }), skin = mat(0xf2b893, 0.7), blush = mat(0xe58a78, 0.8), green = mat(0x2f7a52), dark = mat(0x22100e, 0.25), mouthM = mat(0x5a0f1f), gold = new THREE.MeshStandardMaterial({ color: 0xe9c46a, roughness: 0.35, metalness: 0.4 });
   const ball = new THREE.SphereGeometry(1, 32, 24), puff = new THREE.IcosahedronGeometry(1, 2);
   const add = (p, g, m, x, y, z, sx = 1, sy = sx, sz = sx) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); p.add(o); return o; };
 
   const santa = new THREE.Group(); flip.add(santa);
   // body and coat
   add(santa, ball, red, -0.05, -1.62, -0.25, 1.05, 1.0, 0.9);
-  const collar = add(santa, new THREE.TorusGeometry(0.62, 0.17, 14, 36), fur, 0, -0.82, -0.12); collar.rotation.x = Math.PI / 2;
 
   const head = new THREE.Group(); santa.add(head);
   add(head, ball, skin, 0, 0, 0, 0.74, 0.76, 0.7);
   for (const s of [-1, 1]) add(head, ball, skin, s * 0.73, -0.02, -0.05, 0.13, 0.18, 0.1);
   for (const s of [-1, 1]) add(head, ball, blush, s * 0.38, -0.13, 0.53, 0.17, 0.14, 0.1);
-  add(head, ball, blush, 0, -0.08, 0.76, 0.15, 0.135, 0.14);
+  const nose = add(head, ball, blush, 0, -0.08, 0.76, 0.15, 0.135, 0.14);
   const eyes = [-1, 1].map(s => {
     const e = new THREE.Group(); e.position.set(s * 0.24, 0.12, 0.62); head.add(e);
     add(e, ball, dark, 0, 0, 0, 0.078, 0.095, 0.06); add(e, ball, new THREE.MeshBasicMaterial({ color: 0xffffff }), 0.025, 0.035, 0.052, 0.022);
@@ -115,14 +117,29 @@ function build() {
     const [px, py] = arc(H, bend); pom.position.set(px, py, 0);
   }
 
-  // waving arm, and a mitten holding on to the edge of the screen
-  const mitten = (p, s = 1) => { const g = new THREE.Group(); add(g, ball, green, 0, 0.2, 0, 0.21, 0.27, 0.13); add(g, ball, green, -0.2, 0.1, 0.03, 0.085, 0.15, 0.085).rotation.z = 0.7; const c = add(g, new THREE.TorusGeometry(0.15, 0.075, 12, 24), fur, 0, -0.06, 0); c.rotation.x = Math.PI / 2; g.scale.setScalar(s); p.add(g); return g; };
-  const arm = new THREE.Group(); arm.position.set(0.55, -1.12, 0.3); santa.add(arm);
-  add(arm, new THREE.CapsuleGeometry(0.21, 0.95, 8, 18), red, 0, 0.42, 0);
-  mitten(arm, 1.1).position.y = 1.1;
-  const grip = mitten(flip, 1.05); grip.position.set(-HW - 1, -1.05, 1.05); grip.rotation.z = -Math.PI / 2 + 0.15;
+  // mittens: a real mitten outline (thumb on the left), puffed up at the edges, with a fluffy cuff
+  const m2 = new THREE.Shape();
+  m2.moveTo(-0.13, 0); m2.bezierCurveTo(-0.15, 0.08, -0.16, 0.12, -0.2, 0.16); m2.bezierCurveTo(-0.31, 0.22, -0.42, 0.34, -0.37, 0.44);
+  m2.bezierCurveTo(-0.32, 0.52, -0.23, 0.46, -0.17, 0.37); m2.bezierCurveTo(-0.19, 0.55, -0.15, 0.78, 0.04, 0.78);
+  m2.bezierCurveTo(0.2, 0.78, 0.24, 0.6, 0.22, 0.42); m2.bezierCurveTo(0.21, 0.24, 0.17, 0.12, 0.14, 0); m2.closePath();
+  const mittG = new THREE.ExtrudeGeometry(m2, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.1, bevelSize: 0.055, bevelSegments: 8, curveSegments: 18 });
+  mittG.translate(0, 0, -0.025);
+  const mitten = (p, s) => {
+    const g = new THREE.Group(); g.scale.setScalar(s); p.add(g);
+    add(g, mittG, green, 0, 0.06, 0);
+    for (let i = 0; i < 11; i++) { const a = (i / 11) * Math.PI * 2; add(g, puff, fur, Math.cos(a) * 0.19, 0.02, Math.sin(a) * 0.17, 0.115); }
+    return g;
+  };
+  // waving arm: upper arm out of the coat, bent elbow, forearm up beside his face. It doesn't lean with the body.
+  const R = 0.23, reach = new THREE.Group(); flip.add(reach);
+  const upper = add(reach, new THREE.CapsuleGeometry(R, 1.05, 10, 22), red, 0.04, -1.42, 0.3); upper.rotation.z = Math.PI / 2 - 0.06;
+  const arm = new THREE.Group(); arm.position.set(0.565, -1.39, 0.3); reach.add(arm); // the elbow
+  add(arm, new THREE.CapsuleGeometry(R, 0.5, 10, 22), red, 0, 0.25, 0);
+  const hand = mitten(arm, 0.98); hand.position.y = 0.66;
+  // the other mitten holds on to the edge of the screen
+  const grip = mitten(flip, 0.95); grip.position.set(-HW - 1, -1.28, 1.0); grip.rotation.set(0, 0.25, -Math.PI / 2 + 0.12);
 
-  return { renderer, scene, cam, flip, santa, head, jaw, mouth, eyes, brows, arm, grip, flop, HW };
+  return { renderer, scene, cam, flip, santa, head, jaw, mouth, eyes, brows, nose, reach, arm, hand, grip, flop, HW };
 }
 
 // ---- one visit ----
@@ -134,20 +151,21 @@ addEventListener('keydown', () => { typedAt = performance.now(); }, { passive: t
 const busy = () => document.hidden || document.querySelector('dialog[open]') || performance.now() - typedAt < 4000;
 function plan(ms) { clearTimeout(nextTimer); nextTimer = setTimeout(() => (busy() ? plan(5000) : visit()), ms); }
 
-let turn = 0; // goes up whenever he starts saying something else, so late callbacks from the previous line are ignored
-function speak(line) {
+let sq = 0, turn = 0; // goes up whenever he starts saying something else, so late callbacks from the previous line are ignored
+function speak(line, priv) {
   const mine = ++turn, now = performance.now();
   bubble.textContent = line;
   bubble.classList.add('show');
-  leaveAt = now + Math.max(5200, 2600 + line.length * 70);
-  const bells = play('bells'); play('hoho', 0.5);
-  talkUntil = now + 2000;
+  leaveAt = now + Math.max(5600, 3000 + line.length * 70);
+  play('pop'); play('bells', 0.1);
+  const ho = play('hoho', 0.35), wait = ho ? (ho + 0.6) * 1000 : 700; // the wish follows the laugh
+  talkUntil = now + wait - 150; if (ho) laugh = ho + 0.35;
   setTimeout(() => {
     if (!on || target === 0 || mine !== turn) return;
-    speaking = say(line, () => { if (mine !== turn) return; speaking = false; talkUntil = 0; leaveAt = Math.max(leaveAt, performance.now() + 1200); });
+    speaking = say(line, () => { if (mine !== turn) return; speaking = false; talkUntil = 0; leaveAt = Math.max(leaveAt, performance.now() + 1200); }, priv);
     if (speaking) leaveAt = Math.max(leaveAt, performance.now() + 2500 + line.length * 90);
     else { talkUntil = performance.now() + 1200 + line.length * 35; leaveAt = Math.max(leaveAt, performance.now() + play('tune') * 1000); } // no voice on this device: a carol instead
-  }, bells ? 2000 : 700);
+  }, wait);
 }
 
 function visit(line, where) {
@@ -163,25 +181,38 @@ function visit(line, where) {
   S.flip.scale.x = side === 'left' ? 1 : -1;
   p = RM() ? 1 : 0; pv = 0; target = 1; bend = 1.5; bv = 0; t = 0; laugh = 0; blinkAt = 1.2; speaking = false; leaveAt = talkUntil = 0;
   last = performance.now(); requestAnimationFrame(frame);
+  play('slide');
+  let priv = false;
   if (!line) {
     const d = new Date(), past = d.getMonth() !== 11 || d.getDate() > 26, pool = WISHES.filter(w => w !== lastLine && !(past && w.includes('Carnival')));
     line = lastLine = pool[Math.floor(Math.random() * pool.length)];
     const name = !$('editor')?.hidden && $('wName')?.value.trim().split(/\s+/)[0]; // greet the signed-in person now and then
-    if (name && name.length < 16 && Math.random() < 0.2) line = `Merry Christmas, ${name}! Have a magical day.`;
+    if (name && name.length < 16 && Math.random() < 0.2) { line = `Merry Christmas, ${name}! You're my favourite. Don't tell the others.`; priv = true; }
   }
-  setTimeout(() => on && speak(line), RM() ? 100 : 450);
+  setTimeout(() => on && speak(line, priv), RM() ? 100 : 450);
 }
-function leave() { target = 0; turn++; bubble.classList.remove('show'); if (speaking) { hush(); speaking = false; } }
+function leave() { if (target) play('slide', 0, 0); target = 0; turn++; bubble.classList.remove('show'); if (speaking) { hush(); speaking = false; } }
 function gone() { on = false; layer.hidden = true; plan(rand(...EVERY)); }
 
-tap.onclick = () => { // ho ho ho!
+const np = new THREE.Vector3();
+tap.onclick = e => { // a belly laugh, or an indignant honk if you get him on the nose
   if (target === 0) return;
-  turn++; hush(); speaking = false; laugh = 1.5;
-  const now = performance.now();
-  bubble.textContent = 'Ho ho ho!'; bubble.classList.add('show');
-  talkUntil = now + 1400; play('hoho');
-  const len = play('tune', 1.5);
-  leaveAt = now + (len ? 1800 + len * 1000 : 2600);
+  turn++; hush(); speaking = false;
+  const r = layer.getBoundingClientRect(), now = performance.now();
+  S.nose.getWorldPosition(np).project(S.cam);
+  const onNose = Math.hypot(e.clientX - r.left - (np.x + 1) / 2 * r.width, e.clientY - r.top - (1 - np.y) / 2 * r.height) < r.width * 0.085;
+  bubble.classList.add('show');
+  if (onNose) {
+    sq = 1; play('honk'); play('boing', 0.4);
+    bubble.textContent = NOSE[Math.floor(Math.random() * NOSE.length)];
+    const len = play('hoho', 1.1); laugh = 0; talkUntil = now + 1200 + len * 1000;
+    leaveAt = now + 3600 + len * 1000;
+  } else {
+    bubble.textContent = 'Ho ho ho ho ho!';
+    const ha = play('giggle'), len = play('tune', ha + 0.3);
+    laugh = ha || 1.5; talkUntil = now + laugh * 1000;
+    leaveAt = now + (len ? (ha + len) * 1000 + 600 : 3000);
+  }
 };
 
 function frame(now) {
@@ -200,10 +231,13 @@ function frame(now) {
   S.flop(calm ? 1.55 : Math.max(-0.4, Math.min(2.6, bend)));
 
   laugh = Math.max(0, laugh - dt);
-  const giggle = calm ? 0 : Math.min(1, laugh) * Math.sin(t * 22) * 0.05, sway = calm ? 0 : Math.sin(t * 1.7) * 0.04;
+  const giggle = calm ? 0 : Math.min(1, laugh) * Math.abs(Math.sin(t * 13)) * 0.07, sway = calm ? 0 : Math.sin(t * 1.7) * 0.04;
   S.santa.position.set(-S.HW - 1.6 + p * 2.55, giggle, 0);
   S.santa.rotation.z = 0.15 - p * (LEAN + 0.15) + sway;
-  S.grip.position.x = -S.HW - 0.75 + Math.min(1.05, p * 1.15) * 0.83;
+  S.reach.position.copy(S.santa.position); S.reach.rotation.z = S.santa.rotation.z + LEAN;
+  sq *= Math.exp(-dt * 5); const boing = calm ? 0 : sq * Math.cos(t * 30); // squeezed nose
+  S.nose.scale.set(0.15 * (1 + boing * 0.45), 0.135 * (1 + boing * 0.45), 0.14 * (1 - boing * 0.5));
+  S.grip.position.x = -S.HW - 1 + Math.min(1.05, p * 1.15) * 0.82;
 
   // he looks at the pointer, or at the reader
   const r = layer.getBoundingClientRect(), dir = side === 'left' ? 1 : -1;
@@ -219,7 +253,9 @@ function frame(now) {
   const shut = laugh > 0 ? 0.22 : t > blinkAt ? 0.12 : 1;
   S.eyes.forEach(e => { e.scale.y += (shut - e.scale.y) * (1 - Math.exp(-dt * 40)); });
   S.brows.forEach(b => { b.position.y = 0.31 + (talking ? 0.035 : 0); });
-  S.arm.rotation.z = -0.42 + (calm ? 0 : Math.sin(t * 7) * 0.3 * Math.min(1, p));
+  const w = calm ? 0 : Math.min(1, Math.max(0, p));
+  S.arm.rotation.z = -0.62 + Math.sin(t * 7.5) * 0.22 * w;
+  S.hand.rotation.z = 0.22 + Math.sin(t * 7.5 - 0.9) * 0.3 * w; // the wrist trails the arm, like a real wave
 
   S.renderer.render(S.scene, S.cam);
   if (target === 0 && p < 0.02) return gone();

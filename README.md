@@ -9,7 +9,8 @@ Secret Santa wishlist board for the **X-citing Carnival** on 26 December. Collea
 | `index.html` | The page: sign-in, your gift tag, and the board |
 | `scene.js` | The interactive 3D Christmas tree in the header (three.js, loaded from a CDN). If it fails to load, a flat drawing of a tree shows instead and the rest of the board still works |
 | `santa.js` | The 3D Santa who peeks in from the sides of the screen with Christmas wishes. His lines are in the `WISHES` list, and how often he visits is in `EVERY`, both at the top of the file |
-| `sound.js` | Sleigh bells, "ho ho ho", carols and Santa's voice, all generated in the browser. The speaker button in the top bar turns all sound off |
+| `sound.js` | Santa's laugh and voice, sleigh bells, carols and cartoon effects. The speaker button in the top bar turns all sound off |
+| `hoho.wav` | Santa's laugh: ["ho, ho, ho" by Vealhurl](https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Vealhurl-ho,_ho,_ho.wav) (Lingua Libre, Wikimedia Commons), trimmed and levelled, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Keep this credit and the one in the page footer |
 | `firebase-config.js` | Your Firebase project settings and the allowed domain |
 | `firestore.rules` | Database rules: only @inditechme.com colleagues can read, and each person can write only their own tag |
 
