@@ -319,14 +319,19 @@ onAuthStateChanged(auth, async u => {
     return setEmpty('Sign in to see the board', `The gift tags are only visible to @${DOMAIN} colleagues.`);
   }
   setEmpty('Unwrapping the board…', 'One moment.');
-  unsub = onSnapshot(collection(db, 'wishes'), snap => {
+  toast('toast', 'Connecting to the board…');
+  const slow = setTimeout(() => { if (!ready && me === u) dbProblem({code: 'timeout'}); }, 10000);
+  unsub = onSnapshot(collection(db, 'wishes'), {includeMetadataChanges: true}, snap => {
     const next = {};
     snap.forEach(d => next[d.id] = d.data());
     rows = next;
     if (!snap.metadata.fromCache && !ready) {
       ready = true;
+      clearTimeout(slow);
       $('save').disabled = $('saveHints').disabled = false;
+      toast('toast', '');
     }
+    if (!ready) return;
     if (ready && !fieldsLoaded) {
       fieldsLoaded = true;
       const m = mineDoc();
@@ -336,9 +341,28 @@ onAuthStateChanged(auth, async u => {
     render();
   }, err => {
     console.error(err);
-    setEmpty("Couldn't load the board", 'Check your connection and refresh the page.');
+    clearTimeout(slow);
+    dbProblem(err);
   });
 });
+
+// Explain why the database can't be used, next to the disabled buttons
+function dbProblem(err) {
+  const code = err?.code || '', msg = String(err?.message || '');
+  let t, s;
+  if (code === 'permission-denied') {
+    t = 'The database refused access';
+    s = 'In Firebase → Firestore Database → Rules, paste the contents of firestore.rules and click Publish. Then sign out and back in.';
+  } else if (/does not exist|not-found/i.test(code + ' ' + msg) || code === 'failed-precondition') {
+    t = 'No database found';
+    s = 'In Firebase → Firestore Database, click Create database (Standard edition, database ID "(default)").';
+  } else {
+    t = "Can't reach the database";
+    s = 'An ad blocker or privacy extension may be blocking firestore.googleapis.com: allow this site, or try another browser or a private window. Also check Firestore Database is created in Firebase.';
+  }
+  setEmpty(t, s);
+  toast('toast', `${t}. ${s}${code ? ` (${code})` : ''}`, null, true);
+}
 
 // ---- saving ----
 function save(next) {
