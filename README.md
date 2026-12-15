@@ -6,7 +6,8 @@ A festive board where colleagues pin their Secret Santa wishlists as gift tags. 
 
 | File | What it is |
 | --- | --- |
-| `index.html` | The whole site |
+| `index.html` | The page: sign-in, your gift tag, and the board |
+| `scene.js` | The interactive 3D Christmas tree in the header (three.js, loaded from a CDN). If it fails to load, a flat drawing of a tree shows instead and the rest of the board still works |
 | `firebase-config.js` | Your Firebase project settings and the allowed domain |
 | `firestore.rules` | Database rules: only @inditechme.com colleagues can read, and each person can write only their own tag |
 
@@ -44,6 +45,10 @@ GitHub Pages on a free account needs a **public** repository. That's fine here: 
 1. Open the link and enter their work email.
 2. Click the sign-in link in the email, on the same device.
 3. Add wishes (with an optional link, budget, size or colour, and a top pick) and add "Good to know" hints.
+4. Tap any tag on the board to open it in a larger view, where **Copy wishes** copies that list. **Surprise me** shuffles across the tags and opens one at random.
+5. In the header, drag the tree to spin it, and tap a bauble, the star or a gift for a sparkle.
+
+All motion is turned off or simplified for anyone whose device is set to reduce motion.
 
 ## Moderation
 To remove or change anyone's tag, use the Firebase console: **Firestore Database → wishes**. Each document is one person's tag.
