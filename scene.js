@@ -131,8 +131,14 @@ function start() {
   glow.scale.setScalar(1.9); glow.position.y = 4.22; world.add(glow);
 
   // ---- gifts ----
-  const gifts = [];
-  function gift(w, h, d, col, rib, x, z, ry) {
+  // Placed around the tree by angle (degrees; 0 = front). The distance comes from the gift's own size, so even its
+  // nearest corner stays outside the widest branches (2.09) and the garland, at rest and while hopping.
+  const gifts = [], CLEAR = 2.25;
+  const blobTex = tex([[0, 'rgba(20,0,6,.7)'], [0.45, 'rgba(20,0,6,.45)'], [1, 'rgba(20,0,6,0)']]);
+  function gift(w, h, d, col, rib, angle, twist) {
+    const a = THREE.MathUtils.degToRad(angle), tw = THREE.MathUtils.degToRad(twist);
+    const dist = CLEAR + 0.53 * (d * Math.cos(tw) + w * Math.abs(Math.sin(tw))); // 0.53 = half of the lid's 1.06 overhang
+    const x = Math.sin(a) * dist, z = Math.cos(a) * dist, ry = a + tw;
     const g = new THREE.Group();
     const boxM = new THREE.MeshStandardMaterial({ color: col, roughness: 0.55, metalness: 0.05 });
     const ribM = rib === 'gold' ? gold : wine;
@@ -145,14 +151,16 @@ function start() {
     const b2 = new THREE.Mesh(bowG, ribM); b2.position.set(0.08, h / 2 + 0.12, 0); b2.rotation.set(0, 0, -0.6);
     g.add(box, r1, r2, lid, b1, b2);
     g.position.set(x, h / 2 - 0.2, z); g.rotation.y = ry;
-    g.userData = { kind: 'gift', y0: h / 2 - 0.2, vy: 0 };
+    const blob = new THREE.Mesh(new THREE.PlaneGeometry(w * 2, d * 2), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false }));
+    blob.rotation.set(-Math.PI / 2, 0, ry); blob.position.set(x, -0.185, z); blob.renderOrder = 1; world.add(blob);
+    g.userData = { kind: 'gift', y0: h / 2 - 0.2, vy: 0, blob };
     g.children.forEach(c => { c.userData.root = g; pickables.push(c); });
     world.add(g); gifts.push(g);
   }
-  gift(0.8, 0.6, 0.7, 0x8a1730, 'gold', 1.35, 0.95, 0.4);
-  gift(0.6, 0.75, 0.6, 0x1f4a33, 'gold', -1.3, 1.05, -0.3);
-  gift(0.5, 0.42, 0.5, 0xe9c46a, 'wine', 0.15, 1.75, 0.15);
-  gift(0.55, 0.5, 0.55, 0x8a1730, 'gold', -0.55, -1.4, 0.8);
+  gift(0.8, 0.6, 0.7, 0x8a1730, 'gold', 52, 12);
+  gift(0.6, 0.75, 0.6, 0x1f4a33, 'gold', -50, -14);
+  gift(0.5, 0.42, 0.5, 0xe9c46a, 'wine', 4, 10);
+  gift(0.55, 0.5, 0.55, 0x8a1730, 'gold', -158, 16);
 
   // soft cast shadow under the tree
   const shadow = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 5.2), new THREE.MeshBasicMaterial({ map: tex([[0, 'rgba(20,0,6,.6)'], [0.6, 'rgba(20,0,6,.25)'], [1, 'rgba(20,0,6,0)']]), transparent: true, depthWrite: false }));
@@ -275,6 +283,7 @@ function start() {
       if (d.vy || g.position.y > d.y0) {
         d.vy -= 9.8 * dt; g.position.y += d.vy * dt;
         if (g.position.y < d.y0) { g.position.y = d.y0; d.vy = Math.abs(d.vy) > 0.8 ? -d.vy * 0.35 : 0; }
+        d.blob.material.opacity = 1 - Math.min(0.6, (g.position.y - d.y0) * 1.2); // shadow lightens as the gift lifts off
       }
     }
     if (!calm) {
@@ -317,9 +326,13 @@ function start() {
     // burst has room to fly. 4.4 world units is the highest a sparkle can get; the tree doesn't move.
     const room = header ? host.getBoundingClientRect().top - header.getBoundingClientRect().top : 0;
     const ext = Math.round(Math.max(0, Math.min(room, 4.4 * ppu)));
-    renderer.setSize(w, h + ext, false);
+    // ...and a little below it, so a gift passing the front of the tree keeps its base and shadow
+    const below = header ? header.getBoundingClientRect().bottom - host.getBoundingClientRect().bottom : 0;
+    const extB = Math.round(Math.max(0, Math.min(below, 0.6 * ppu)));
+    renderer.setSize(w, h + ext + extB, false);
     host.style.setProperty('--ext', ext + 'px');
-    camera.setViewOffset(w, h, w / 2 - cx, -0.32 * ppu - ext, w, h + ext); // small nudge down so the star's glow isn't clipped
+    host.style.setProperty('--extb', extB + 'px');
+    camera.setViewOffset(w, h, w / 2 - cx, -0.32 * ppu - ext, w, h + ext + extB); // small nudge down so the star's glow isn't clipped
     camera.updateProjectionMatrix();
     host.style.setProperty('--cx', cx + 'px');
     wake();
