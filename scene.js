@@ -167,7 +167,9 @@ function start() {
   const burstG = new THREE.BufferGeometry();
   burstG.setAttribute('position', new THREE.BufferAttribute(bp, 3));
   burstG.setAttribute('color', new THREE.BufferAttribute(bc, 3));
-  const burstPts = new THREE.Points(burstG, new THREE.PointsMaterial({ size: 0.14, map: sparkTex, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  const burstPts = new THREE.Points(burstG, new THREE.PointsMaterial({ size: 0.14, map: sparkTex, vertexColors: true, transparent: true, depthWrite: false,
+    // add light only, never opacity: otherwise a faded (black) sparkle shows as a dark speck on the see-through canvas
+    blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }));
   scene.add(burstPts);
   let bi = 0;
   const palette = [new THREE.Color(0xf6e3a1), new THREE.Color(0xe9c46a), new THREE.Color(0xff9db0), new THREE.Color(0xfff6d6)];
@@ -211,9 +213,9 @@ function start() {
     cv.setPointerCapture(e.pointerId); wake();
   });
   cv.addEventListener('pointermove', e => {
-    const r = cv.getBoundingClientRect();
+    const r = host.getBoundingClientRect();
     par.tx = ((e.clientX - r.left) / r.width - 0.5) * 2;
-    par.ty = ((e.clientY - r.top) / r.height - 0.5) * 2;
+    par.ty = Math.max(-1, ((e.clientY - r.top) / r.height - 0.5) * 2);
     if (down) {
       if (!moved && Math.hypot(e.clientX - sx, e.clientY - sy) > 6) { moved = true; host.classList.add('grab'); }
       if (moved) {
@@ -303,20 +305,27 @@ function start() {
   }
 
   // ---- sizing + pausing ----
+  const header = host.closest('header');
   const sizer = new ResizeObserver(() => {
     const w = host.clientWidth, h = host.clientHeight;
     if (!w || !h) return;
-    renderer.setSize(w, h, false);
     camera.aspect = w / h;
     // Frame the tree against the right edge so its right quarter is cut off (3/4 visible).
     const ppu = h / (2 * camBase.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))); // pixels per world unit at the tree
     const tw = TREE_W * ppu, cx = w - tw / 4;
-    camera.setViewOffset(w, h, w / 2 - cx, -0.32 * ppu, w, h); // nudge down so the star's glow isn't clipped
+    // The canvas reaches above its box (behind the garland, up to the top of the header) so the star's
+    // burst has room to fly. 4.4 world units is the highest a sparkle can get; the tree doesn't move.
+    const room = header ? host.getBoundingClientRect().top - header.getBoundingClientRect().top : 0;
+    const ext = Math.round(Math.max(0, Math.min(room, 4.4 * ppu)));
+    renderer.setSize(w, h + ext, false);
+    host.style.setProperty('--ext', ext + 'px');
+    camera.setViewOffset(w, h, w / 2 - cx, -0.32 * ppu - ext, w, h + ext); // small nudge down so the star's glow isn't clipped
     camera.updateProjectionMatrix();
     host.style.setProperty('--cx', cx + 'px');
     wake();
   });
   sizer.observe(host);
+  if (header) sizer.observe(header); // the room above changes when the text wraps differently
   const seen = new IntersectionObserver(([en]) => { visible = en.isIntersecting && !document.hidden; if (visible) wake(); });
   seen.observe(host);
   document.addEventListener('visibilitychange', () => { visible = !document.hidden; if (visible) wake(); });
