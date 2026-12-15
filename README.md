@@ -44,7 +44,7 @@ GitHub Pages on a free account needs a **public** repository. That's fine here: 
 ## How colleagues use it
 1. Open the link and enter their work email.
 2. Click the sign-in link in the email, on the same device.
-3. Add wishes (with an optional link, budget, size or colour, and a top pick) and add "Good to know" hints.
+3. Add wishes (mark one as a top pick) and add "Good to know" hints such as sizes or allergies.
 4. Tap any tag on the board to open it in a larger view, where **Copy wishes** copies that list. **Surprise me** shuffles across the tags and opens one at random.
 5. In the header, drag the tree to spin it, and tap a bauble, the star or a gift for a sparkle.
 

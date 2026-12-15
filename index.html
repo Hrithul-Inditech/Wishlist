@@ -79,7 +79,6 @@ input,textarea,select{width:100%;font-size:16px;color:var(--tagink);background:v
 input:focus,textarea:focus,select:focus{border-color:var(--gold);box-shadow:0 0 0 4px rgba(233,196,106,.25)}
 textarea{resize:vertical;min-height:70px}
 :focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
-.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .check{display:flex;align-items:center;gap:10px;margin-top:14px;font-weight:600;color:#e6f0ea;font-size:15px;cursor:pointer}
 .check input{width:22px;height:22px;min-height:0;accent-color:var(--gold)}
 .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
@@ -154,7 +153,7 @@ textarea{resize:vertical;min-height:70px}
 dialog#dlg{padding:0;margin:0;border:0;background:transparent;width:100vw;height:100vh;max-width:none;max-height:none;overflow:hidden;color:inherit}
 dialog#dlg::backdrop{background:transparent}
 .scrim{position:absolute;inset:0;background:rgba(28,3,10,.78);opacity:0}
-.big{position:fixed;transform-origin:0 0;will-change:transform;max-height:calc(100vh - 48px);overflow:auto;overscroll-behavior:contain}
+.big{position:fixed;transform-origin:0 0;will-change:transform}
 .big .tag{font-size:17px;padding:44px 26px 26px}
 .big .who h3{font-size:24px}
 .big .av{width:48px;height:48px;font-size:17px}
@@ -191,7 +190,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
   <div>
    <p class="event">X-citing Carnival <span>· 26 December</span></p>
    <h1>Our Secret Santa wishlist board</h1>
-   <p class="lead">Pin your gift tag to the board: add a few things you'd love to unwrap, with a link and a hint or two. Your Secret Santa browses the tags and picks something from yours to bring to the carnival.</p>
+   <p class="lead">Pin your gift tag to the board: add a few things you'd love to unwrap, plus a hint or two. Your Secret Santa browses the tags and picks something from yours to bring to the carnival.</p>
    <div class="stats" aria-live="polite">
     <div><strong id="sPeople">–</strong><small>colleagues pinned</small></div>
     <div><strong id="sWishes">–</strong><small>wishes on the board</small></div>
@@ -225,14 +224,6 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
    <form id="f" autocomplete="off">
     <label for="wTitle">What would you love?</label>
     <input id="wTitle" maxlength="120" required placeholder="A cosy knitted scarf">
-    <label for="wLink">Link (optional)</label>
-    <input id="wLink" type="url" inputmode="url" maxlength="500" placeholder="https://…">
-    <div class="row">
-     <div><label for="wPrice">Budget</label>
-      <select id="wPrice"><option value="">Any</option><option>Under 10</option><option>10–20</option><option>20–30</option><option>30+</option></select></div>
-     <div><label for="wNote">Size, colour…</label>
-      <input id="wNote" maxlength="80" placeholder="Green, size M"></div>
-    </div>
     <label class="check" for="wTop"><input id="wTop" type="checkbox">This is my top pick</label>
     <div class="btns">
      <button class="btn" id="save" type="submit" disabled>Add to my tag</button>
@@ -379,8 +370,8 @@ function buildGarland() {
     G.items.push({x, y, r, len: cy, sl: len - 5, rest, note: NOTES[(i * 3) % NOTES.length] / (r > 14 ? 2 : 1), s: new Spring(0, 0.12, 1 + len * 0.012), on: false, el: null, cords: null});
     const cd = cordD(len - 5, rest);
     balls += `<g class="bb" data-i="${i}" transform="translate(${x} ${y.toFixed(2)})">
-      <ellipse cx="0" cy="-2" rx="3.4" ry="9" fill="none" stroke="#8f6a26" stroke-width="2.6"/>
-      <ellipse cx="0" cy="-2" rx="3.4" ry="9" fill="none" stroke="#f0cf7e" stroke-width="1.2" stroke-dasharray="1.6 2.2"/>
+      <ellipse cx="0" cy="-3" rx="3.6" ry="10.5" fill="none" stroke="#8f6a26" stroke-width="2.6"/>
+      <ellipse cx="0" cy="-3" rx="3.6" ry="10.5" fill="none" stroke="#f0cf7e" stroke-width="1.2" stroke-dasharray="1.6 2.2"/>
       <path class="cord" d="${cd}" fill="none" stroke="#8f6a26" stroke-width="2.4" stroke-linecap="round"/>
       <path class="cord" d="${cd}" fill="none" stroke="#f0cf7e" stroke-width="1.2" stroke-linecap="round" stroke-dasharray="1.6 2.2"/>
       <circle cx="0" cy="${len - 3}" r="2.7" fill="none" stroke="#c9a04a" stroke-width="1.5"/>
@@ -396,14 +387,16 @@ function buildGarland() {
       <use href="#leaf" transform="translate(2 -3) rotate(-22)"/><use href="#leaf" transform="translate(-2 -3) scale(-1 1) rotate(-22)"/>
       <circle cx="-4" cy="1" r="4.5" fill="#a3122e"/><circle cx="4" cy="3" r="4" fill="#c41e3a"/><circle cx="0" cy="-3" r="3.6" fill="#b3172f"/></g>`;
   }
-  $('orn').innerHTML = `<path d="${d}" fill="none" stroke="#1a3f2b" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
+  $('orn').innerHTML = `${balls}<path d="${d}" fill="none" stroke="#1a3f2b" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
     <path d="${d}" fill="none" stroke="#2f6b4a" stroke-width="5" stroke-linecap="round" transform="translate(0 -3)" opacity=".55"/>
     <path d="${d}" fill="none" stroke="#e9c46a" stroke-width="2" stroke-dasharray="2 10" stroke-linecap="round"/>
-    ${balls}${holly}`;
+    ${holly}`; // baubles sit behind the rope, so each tie wraps around its back
   $('orn').querySelectorAll('.bb').forEach(el => { const b = G.items[+el.dataset.i]; b.el = el; b.cords = el.querySelectorAll('.cord'); });
 }
 // a twine cord from the rope tie to the cap ring; `bend` bows its middle sideways (px)
 function cordD(L, bend) { return `M0 6 Q${(bend * 2).toFixed(2)} ${(L / 2 + 3).toFixed(1)} 0 ${L}`; }
+// soft limit: small swings are untouched, big ones ease off toward ±38° instead of flipping sideways
+function swingAngle(b) { return 38 * Math.tanh(b.s.x / 38); }
 function swingBauble(b) {
   if (b.on) return; b.on = true;
   run(dt => {
@@ -412,7 +405,7 @@ function swingBauble(b) {
     const bend = b.rest + Math.max(-9, Math.min(9, b.s.v * 0.03));
     const cd = cordD(b.sl, bend);
     b.cords.forEach(c => c.setAttribute('d', cd));
-    b.el.setAttribute('transform', `translate(${b.x} ${b.y.toFixed(2)}) rotate(${b.s.x.toFixed(2)})`);
+    b.el.setAttribute('transform', `translate(${b.x} ${b.y.toFixed(2)}) rotate(${swingAngle(b).toFixed(2)})`);
     if (b.s.done(0.05)) {
       b.s.snap(); b.on = false;
       const rd = cordD(b.sl, b.rest); b.cords.forEach(c => c.setAttribute('d', rd));
@@ -427,9 +420,9 @@ hdr.addEventListener('pointermove', e => {
   const r = gsvg.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
   if (py > 200) return;
   for (const b of G.items) {
-    const a = b.s.x * Math.PI / 180, bx = b.x - Math.sin(a) * b.len, by = b.y + Math.cos(a) * b.len;
+    const a = swingAngle(b) * Math.PI / 180, bx = b.x - Math.sin(a) * b.len, by = b.y + Math.cos(a) * b.len;
     if (Math.hypot(px - bx, py - by) < b.r + 16 && e.movementX) {
-      b.s.v = Math.max(-260, Math.min(260, b.s.v - e.movementX * 5));
+      b.s.v = Math.max(-150, Math.min(150, b.s.v - e.movementX * 3));
       swingBauble(b);
     }
   }
@@ -454,7 +447,7 @@ gsvg.addEventListener('click', e => {
   chime(b.note);
   const ball = el.querySelector('.ball').getBoundingClientRect();
   confetti(ball.left + ball.width / 2, ball.top + ball.height / 2, 26);
-  if (!RM()) { b.s.v += (b.s.v >= 0 ? 1 : -1) * 240; swingBauble(b); }
+  if (!RM()) { b.s.v = Math.max(-170, Math.min(170, b.s.v + (b.s.v >= 0 ? 1 : -1) * 150)); swingBauble(b); }
 });
 const garlandSizer = new ResizeObserver(buildGarland);
 garlandSizer.observe(gsvg);
@@ -586,7 +579,7 @@ function renderBoard(list) {
       o.tag.innerHTML = sig; o.sig = sig;
       o.tag.classList.toggle('you', p.id === me?.uid);
       if (changed && !calm) { o.tag.classList.remove('glow'); void o.tag.offsetWidth; o.tag.classList.add('glow'); o.rz.v += 40; wakeTag(o); }
-      if (openId === p.id && dlg.open) { bigTag.innerHTML = tagHTML(p, true); bigTag.className = o.tag.className.replace(' glow', ''); }
+      if (openId === p.id && dlg.open) { bigTag.innerHTML = tagHTML(p, true); bigTag.className = o.tag.className.replace(' glow', ''); if (P.t === 1 && !pOn) { measure(); applyP(); } }
     }
     if (board.children[i] !== o.w) board.insertBefore(o.w, board.children[i] || null);
     keep.add(p.id);
@@ -649,8 +642,9 @@ function measure() {
   big.style.transform = 'none';
   const vw = innerWidth, vh = innerHeight, W = Math.min(480, vw - 32);
   big.style.width = W + 'px';
-  const H = Math.min(big.scrollHeight, vh - 48);
-  fin = {L: (vw - W) / 2, T: Math.max(24, (vh - H) / 2), W};
+  // no scrolling inside the opened tag: a tall tag is scaled down to fit the screen instead
+  const H = big.offsetHeight, S = Math.min(1, (vh - 84) / H, (vw - 24) / W);
+  fin = {L: (vw - W * S) / 2, T: Math.max(68, (vh - H * S) / 2), W, S}; // keep clear of the Close bar
   big.style.left = fin.L + 'px'; big.style.top = fin.T + 'px';
 }
 function source() {
@@ -661,9 +655,9 @@ function source() {
 function applyP() {
   const p = P.x, q = Math.max(0, Math.min(1, p));
   scrim.style.opacity = q; dbar.style.opacity = q;
-  if (!from) { big.style.transform = `translateY(${(1 - p) * 24}px) scale(${0.94 + 0.06 * p})`; big.style.opacity = q; return; }
+  if (!from) { big.style.transform = `translateY(${(1 - p) * 24}px) scale(${fin.S * (0.94 + 0.06 * p)})`; big.style.opacity = q; return; }
   const s0 = from.r.width / fin.W;
-  big.style.transform = `translate(${(from.r.left - fin.L) * (1 - p)}px,${(from.r.top - fin.T) * (1 - p)}px) rotate(${from.rot * (1 - p)}deg) scale(${s0 + (1 - s0) * p})`;
+  big.style.transform = `translate(${(from.r.left - fin.L) * (1 - p)}px,${(from.r.top - fin.T) * (1 - p)}px) rotate(${from.rot * (1 - p)}deg) scale(${s0 + (fin.S - s0) * p})`;
   big.style.opacity = Math.min(1, q * 4);
 }
 function animateP() {
@@ -907,13 +901,12 @@ $('f').addEventListener('submit', e => {
   e.preventDefault();
   const title = $('wTitle').value.trim();
   if (!title) return;
-  let link = $('wLink').value.trim();
-  if (link && !/^https?:\/\//i.test(link)) link = 'https://' + link;
-  link = link.replace(/^http:\/\//i, 'https://');
   const wasEditing = !!editing;
-  const it = {id: editing || uid(), title, link: okUrl(link) ? link : '', price: $('wPrice').value, note: $('wNote').value.trim(), top: $('wTop').checked};
   const d = mineDoc();
   let items = (d.items || []).map(x => ({...x}));
+  // keep any link/budget/note saved before those fields were removed
+  const prev = items.find(x => x.id === editing) || {};
+  const it = {...prev, id: editing || uid(), title, top: $('wTop').checked};
   if (it.top) items = items.map(x => ({...x, top: false}));
   const i = items.findIndex(x => x.id === it.id);
   if (i >= 0) items[i] = it; else { items.push(it); justAdded = it.id; }
@@ -935,7 +928,7 @@ $('mine').addEventListener('click', e => {
   if (b.dataset.a === 'edit') {
     const it = items[i];
     editing = id;
-    $('wTitle').value = it.title; $('wLink').value = it.link || ''; $('wPrice').value = it.price || ''; $('wNote').value = it.note || ''; $('wTop').checked = !!it.top;
+    $('wTitle').value = it.title; $('wTop').checked = !!it.top;
     $('save').textContent = 'Save changes'; $('cancel').hidden = false;
     $('wTitle').focus();
   } else if (b.dataset.a === 'up' && i > 0) {
