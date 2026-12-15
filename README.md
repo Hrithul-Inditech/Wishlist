@@ -18,8 +18,7 @@ A festive board where colleagues pin their Secret Santa wishlists as gift tags. 
 
 ### 2. Turn on sign-in
 **Build → Authentication → Get started → Sign-in method**:
-- **Email/Password**: enable it and turn on **Email link (passwordless sign-in)**. This works for every @inditechme.com mailbox, whether it's Google, Microsoft 365 or anything else.
-- **Google** (optional): enable it if inditechme.com uses Google Workspace, so colleagues can sign in with one click.
+Enable **Email/Password** and turn on **Email link (passwordless sign-in)**. This works for every @inditechme.com mailbox, whether it's Google, Microsoft 365 or anything else.
 
 Then go to **Authentication → Settings → Authorized domains → Add domain** and add `<your-github-username>.github.io` (or your custom domain).
 
@@ -42,7 +41,7 @@ The rules are what actually enforce the domain: someone outside @inditechme.com 
 GitHub Pages on a free account needs a **public** repository. That's fine here: the code is public, but the wishes stay in Firebase behind the domain rules.
 
 ## How colleagues use it
-1. Open the link and enter their work email (or use **Continue with Google**).
+1. Open the link and enter their work email.
 2. Click the sign-in link in the email, on the same device.
 3. Add wishes (with an optional link, budget, size or colour, and a top pick) and add "Good to know" hints.
 
