@@ -24,6 +24,8 @@ Secret Santa wishlist board for the **X-citing Carnival** on 26 December. Collea
 **Build → Authentication → Get started → Sign-in method**:
 Enable **Email/Password** and turn on **Email link (passwordless sign-in)**. This works for every @inditechme.com mailbox, whether it's Google, Microsoft 365 or anything else.
 
+**Sending limit:** the free Spark plan sends only 5 sign-in link emails a day for the whole project. To let everyone in, upgrade the project to the Blaze plan (25,000 a day) under **Usage and billing**.
+
 Then go to **Authentication → Settings → Authorized domains → Add domain** and add `<your-github-username>.github.io` (or your custom domain).
 
 ### 3. Create the database and lock it to the domain

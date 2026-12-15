@@ -768,6 +768,12 @@ const people = () => Object.keys(rows).filter(id => (rows[id].items || []).lengt
 
 // ---- sign-in ----
 let finishLink = null;
+const SEND_ERRORS = {
+  'auth/quota-exceeded': "The board has sent all the sign-in emails it's allowed for today. Your address is fine: please try again tomorrow.",
+  'auth/too-many-requests': 'Too many tries in a short time. Wait a few minutes, then try again.',
+  'auth/network-request-failed': "Couldn't reach the sign-in service. Check your connection and try again.",
+  'auth/invalid-email': "That email address doesn't look right. Check it and try again."
+};
 $('lf').addEventListener('submit', async e => {
   e.preventDefault();
   let v = $('lEmail').value.trim().toLowerCase();
@@ -782,7 +788,7 @@ $('lf').addEventListener('submit', async e => {
     burstFrom($('lSend'), 40);
   } catch (err) {
     console.error(err);
-    toast('ltoast', "Couldn't send the link. Check the address and try again.", null, true);
+    toast('ltoast', SEND_ERRORS[err?.code] || `Couldn't send the link. Please tell the organiser: ${err?.code || 'unknown error'}.`, null, true);
   } finally { $('lSend').disabled = false; }
 });
 
