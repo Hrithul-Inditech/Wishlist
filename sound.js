@@ -1,12 +1,8 @@
-// Christmas sounds: Santa's laugh, sleigh bells, short carols, cartoon effects and spoken wishes.
-// The laugh is a real recording (hoho.wav): "ho, ho, ho" by Vealhurl, Lingua Libre / Wikimedia Commons, CC BY-SA 4.0,
-// https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Vealhurl-ho,_ho,_ho.wav - trimmed here, and slowed down and rearranged below.
-// Everything else is generated in the browser.
+// Christmas sounds: Santa's voice (ready-made clips in voice/), sleigh bells, short carols and cartoon effects.
+// The voice was made with Kokoro, an open speech model; the rest is generated in the browser. No text is sent anywhere.
 // Browsers only allow sound after the visitor has clicked or typed something, so nothing plays before that.
 const KEY = 'ssSound', root = document.documentElement;
-let ctx = null, out = null, unlocked = false, laugh = null;
-const laughFile = fetch('./hoho.wav').then(r => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
-export const loadLaugh = async c => { const b = await laughFile; if (b && !laugh) laugh = await c.decodeAudioData(b.slice(0)); return laugh; };
+let ctx = null, out = null, mouth = null, talking = null;
 
 export const soundOn = () => root.dataset.sound !== 'off';
 
@@ -14,8 +10,7 @@ export function setSound(on) {
   root.dataset.sound = on ? 'on' : 'off'; // the garland's chimes read this too
   try { localStorage.setItem(KEY, on ? 'on' : 'off'); } catch {}
   if (!on) {
-    window.speechSynthesis?.cancel();
-    if (ctx) { ctx.close(); ctx = out = null; } // also cuts off anything already playing
+    if (ctx) { ctx.close(); ctx = out = mouth = talking = null; } // also cuts off anything already playing
   } else unlock();
 }
 try { root.dataset.sound = localStorage.getItem(KEY) === 'off' ? 'off' : 'on'; } catch { root.dataset.sound = 'on'; }
@@ -25,13 +20,10 @@ function unlock() {
   if (!ctx) {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
-    ctx = new AC(); out = master(ctx); loadLaugh(ctx).catch(() => {});
+    ctx = new AC(); out = master(ctx);
+    mouth = ctx.createAnalyser(); mouth.fftSize = 1024; mouth.connect(out); // Santa's voice runs through here, so his lips can follow it
   }
   if (ctx.state === 'suspended') ctx.resume();
-  if (!unlocked && window.speechSynthesis) { // phones want the first utterance to come from a tap
-    const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u);
-  }
-  unlocked = true;
 }
 addEventListener('pointerup', unlock);
 addEventListener('keydown', unlock);
@@ -60,26 +52,6 @@ function noise(c, o, t, dur, vol, freq, q) {
   s.connect(f); f.connect(g); g.connect(o); s.start(t);
 }
 
-const HOS = [[0.035, 0.25], [0.295, 0.24], [0.54, 0.275]]; // where each "ho" starts in hoho.wav, and how long it lasts
-function laughing(c, o, t, pattern) {
-  if (!laugh) return 0;
-  // a little extra belly and a small wooden room around the voice
-  const belly = c.createBiquadFilter(), room = c.createConvolver(), wet = c.createGain(), n = Math.round(c.sampleRate * 0.4), ir = c.createBuffer(1, n, c.sampleRate), d = ir.getChannelData(0);
-  belly.type = 'lowshelf'; belly.frequency.value = 230; belly.gain.value = 5;
-  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (c.sampleRate * 0.07));
-  room.buffer = ir; wet.gain.value = 0.22;
-  belly.connect(o); belly.connect(room); room.connect(wet); wet.connect(o);
-  let at = t;
-  for (const [i, speed, pause] of pattern) {
-    const s = c.createBufferSource(), g = c.createGain(), r = speed * (0.98 + Math.random() * 0.04), len = HOS[i][1] / r;
-    s.buffer = laugh; s.playbackRate.setValueAtTime(r * 1.04, at); s.playbackRate.linearRampToValueAtTime(r * 0.96, at + len); // each ho sags a touch
-    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(i === 2 ? 1.05 : 0.85, at + 0.012); g.gain.setValueAtTime(i === 2 ? 1.05 : 0.85, at + len - 0.03); g.gain.linearRampToValueAtTime(0, at + len);
-    s.connect(g); g.connect(belly); s.start(at, HOS[i][0], HOS[i][1]);
-    at += len + pause;
-  }
-  return at - t;
-}
-
 // each sound takes (context, output, start time), so it can be rendered offline for checking
 export const synth = {
   bells(c, o, t) {
@@ -89,19 +61,6 @@ export const synth = {
       noise(c, o, at, 0.07, 0.16 * v, 7200, 1.2);
     }
     return 1.1;
-  },
-  // Santa's laugh. The recording holds three separate "ho"s; each pattern strings them together differently.
-  // [which ho, speed (lower = deeper and bigger), pause before the next one]
-  hoho(c, o, t, which = Math.floor(Math.random() * 3)) {
-    return laughing(c, o, t, [
-      [[0, 0.74, 0.02], [1, 0.72, 0.03], [2, 0.68, 0]],                                  // the classic
-      [[2, 0.8, 0.22], [0, 0.78, 0], [1, 0.76, 0.01], [2, 0.66, 0]],                     // a "ho..." and then it gets him
-      [[0, 0.7, 0.05], [1, 0.76, 0], [0, 0.8, 0], [2, 0.67, 0]],
-    ][which]);
-  },
-  // a helpless belly laugh that speeds up, runs out of breath, and finishes with one big "hooo"
-  giggle(c, o, t) {
-    return laughing(c, o, t, [[0, 0.8, 0], [1, 0.82, 0], [0, 0.86, -0.02], [1, 0.9, -0.03], [0, 0.95, -0.04], [1, 1.0, -0.04], [0, 1.06, -0.03], [1, 1.1, 0.2], [2, 0.6, 0]]);
   },
   // slide whistle: up when he pops in, down when he ducks away
   slide(c, o, t, up = 1) {
@@ -155,27 +114,39 @@ export const synth = {
 // play(name of a sound above, delay in seconds) -> length in seconds, or 0 if sound is off or not allowed yet
 export function play(name, delay = 0, ...opts) { return ready() ? synth[name](ctx, out, ctx.currentTime + 0.03 + delay, ...opts) : 0; }
 
-// Picks the most human-sounding English male voice the browser offers. The best ones (Edge's "Natural" and Chrome's "Google"
-// voices) run on Microsoft's or Google's servers, which receive the text. So lines marked private, such as those with a
-// person's name, only ever use a voice on the visitor's own device.
-function voice(priv) {
-  const score = v => {
-    const n = v.name.toLowerCase(), male = /\b(guy|davis|christopher|ryan|thomas|eric|roger|brian|andrew|steffan|william|liam|connor|prabhat|male|daniel|arthur|george|mark|david|james|fred|alex|ravi|rishi)\b/.test(n);
-    return (male ? 10 : 0) + (/natural|premium|enhanced/.test(n) ? 6 : /google/.test(n) ? 4 : 0) + (/\b(ryan|thomas|george|daniel|arthur)\b|uk english male/.test(n) ? 2 : 0);
-  };
-  const all = (window.speechSynthesis?.getVoices() || []).filter(v => /^en/i.test(v.lang) && (v.localService || !priv));
-  return all.sort((a, b) => score(b) - score(a))[0] || null;
-}
-window.speechSynthesis?.getVoices(); // starts loading the list
+// ---- Santa's voice ----
+const clips = new Map(); // name -> decoded audio (a promise while it loads)
+const clip = name => {
+  if (!clips.has(name)) clips.set(name, fetch(`./voice/${name}.mp3`)
+    .then(r => { if (!r.ok) throw new Error(`voice/${name}.mp3: ${r.status}`); return r.arrayBuffer(); })
+    .then(b => new OfflineAudioContext(1, 1, 44100).decodeAudioData(b))
+    .catch(e => { console.warn(e); clips.delete(name); return null; }));
+  return clips.get(name);
+};
+export const prepare = (...names) => Promise.all(names.map(clip)); // load ahead of time, so he never starts late
 
-// speaks a line in a deep, jolly voice; returns false if it can't
-export function say(text, onEnd, priv = false) {
-  const v = ready() && voice(priv);
-  if (!v) return false;
-  const u = new SpeechSynthesisUtterance(text);
-  u.voice = v; u.lang = v.lang; u.pitch = 0.72 + Math.random() * 0.08; u.rate = 0.97 + Math.random() * 0.06; u.volume = 1; // lower than this starts to sound robotic
-  u.onend = u.onerror = () => onEnd?.();
-  speechSynthesis.cancel(); speechSynthesis.speak(u);
-  return true;
+// Says a clip. Returns its length in seconds, or 0 if he can't speak right now.
+// wanted() is asked once the clip has loaded, in case he has moved on to something else by then.
+export async function say(name, wanted = () => true) {
+  if (!ready()) return 0;
+  const b = await clip(name);
+  if (!b || !ready() || !wanted()) return 0;
+  hush();
+  const s = talking = ctx.createBufferSource(); s.buffer = b;
+  s.playbackRate.value = 0.985 + Math.random() * 0.03; // never quite the same twice
+  s.onended = () => { if (talking === s) talking = null; };
+  s.connect(mouth); s.start(ctx.currentTime + 0.03);
+  return b.duration / s.playbackRate.value + 0.03;
 }
-export const hush = () => window.speechSynthesis?.cancel();
+export function hush() { const s = talking; talking = null; try { s?.stop(); } catch {} }
+
+export const soundPlaying = () => !!talking && ready();
+
+// how loud his voice is at this very moment, 0 to 1
+const wave = new Uint8Array(1024);
+export function level() {
+  if (!mouth || !talking) return 0;
+  mouth.getByteTimeDomainData(wave);
+  let s = 0; for (const v of wave) s += (v - 128) ** 2;
+  return Math.min(1, Math.sqrt(s / wave.length) / 34);
+}

@@ -1,27 +1,31 @@
 // Santa peeks in from the left or right edge of the screen every so often, waves, and says a Christmas wish.
 // Tap him for a belly laugh and a carol, or tap his nose. He stays away while someone is typing or has a tag open.
 import * as THREE from 'three';
-import { play, say, hush, soundOn, setSound } from './sound.js';
+import { play, say, hush, level, prepare, soundPlaying, soundOn, setSound } from './sound.js';
 
 const FIRST = 6000, EVERY = [28000, 55000]; // ms before the first visit, and between visits
+// What he says: [voice clip in voice/, words in the bubble]. The clips are recorded, so new words need a new clip;
+// with null instead of a clip name he only laughs, and the bubble shows the words.
 const WISHES = [
-  'Merry Christmas! I\'ve checked the list twice. You made it!',
-  'Have you been good this year? Never mind, I saw everything.',
-  'See you at the X-citing Carnival on the 26th! I\'ll be the one in red.',
-  'My doctor said fewer cookies. So I found a new doctor!',
-  'I tried the gym once. The chimney was not impressed.',
-  'Wishing you a Christmas as round and jolly as my belly!',
-  'Rudolph says hello. He also ate your carrots.',
-  'Shhh! Keep your Secret Santa a secret. I\'m watching!',
-  'Added your wishes yet? My elves are getting bored!',
-  'May your tea be hot and your meetings be cancelled!',
-  'Peace, love and an unreasonable amount of cake to you!',
-  'Merry Christmas! Now, where did I park the sleigh?',
-  'May your stocking be full and your inbox be empty!',
-  'Happy holidays to you and your whole family!',
+  ['list', 'Merry Christmas! I checked the list twice. You made it!'],
+  ['good', 'Have you been good this year? Never mind, I saw everything.'],
+  ['carnival', 'See you at the X-citing Carnival on the 26th! I\'ll be the one in red.'],
+  ['doctor', 'The doctor said, eat fewer cookies. So I found a new doctor!'],
+  ['gym', 'I tried the gym once. The chimney was not impressed.'],
+  ['belly', 'Wishing you a Christmas as round and jolly as my belly!'],
+  ['rudolph', 'Rudolph says hello. He also ate your carrots.'],
+  ['secret', 'Quiet, now! Keep your Secret Santa a secret. I\'m watching!'],
+  ['elves', 'Have you added your wishes yet? My elves are getting bored!'],
+  ['tea', 'May your tea be hot, and your meetings be cancelled!'],
+  ['cake', 'Peace, love, and an unreasonable amount of cake to you!'],
+  ['sleigh', 'Merry Christmas! Now, where did I park the sleigh?'],
+  ['inbox', 'May your stocking be full, and your inbox be empty!'],
+  ['family', 'Happy holidays to you and your whole family!'],
 ];
-const CHEERS = ['Wonderful choice! It\'s on my list.', 'Ooh, lovely! I want one too.', 'Noted! The elves are on it. Probably.'];
-const NOSE = ['Honk! Hey, that\'s my nose!', 'Careful, it\'s attached!', 'Wrong nose! Rudolph\'s is the shiny one.'];
+const CHEERS = [['choice', 'Wonderful choice! It\'s on my list.'], ['lovely', 'Ooh, lovely! I want one too.'], ['noted', 'Noted! The elves are on it. Probably.']];
+const NOSE = [['nose1', 'Hey! That\'s my nose!'], ['nose2', 'Careful! It\'s attached!'], ['nose3', 'Wrong nose! Rudolph\'s is the shiny one.']];
+const HOS = ['ho1', 'ho2', 'ho3'], LAUGHS = [['laugh1', 'Ho ho ho ho ho! Oh, my belly!'], ['laugh2', 'Ha ha! Ho ho ho! That tickles!']];
+const any = a => a[Math.floor(Math.random() * a.length)];
 
 const TALL = 1.43, LEAN = 0.65; // canvas height / width; how far he leans in (radians)
 const RM = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -143,29 +147,31 @@ function build() {
 }
 
 // ---- one visit ----
-let on = false, side = 'left', p = 0, pv = 0, target = 0, bend = 1.5, bv = 0, talkUntil = 0, leaveAt = 0, t = 0, last = 0, laugh = 0, nextTimer = 0, speaking = false, blinkAt = 1, lookX = 0, lookY = 0, mx = null, my = 0, vw = 0;
+let on = false, side = 'left', p = 0, pv = 0, target = 0, bend = 1.5, bv = 0, talkUntil = 0, leaveAt = 0, t = 0, last = 0, laugh = 0, nextTimer = 0, blinkAt = 1, lookX = 0, lookY = 0, mx = null, my = 0, vw = 0;
 addEventListener('pointermove', e => { mx = e.clientX; my = e.clientY; }, { passive: true });
 let typedAt = -1e9, lastLine = '';
 addEventListener('keydown', () => { typedAt = performance.now(); }, { passive: true });
 
 const busy = () => document.hidden || document.querySelector('dialog[open]') || performance.now() - typedAt < 4000;
-function plan(ms) { clearTimeout(nextTimer); nextTimer = setTimeout(() => (busy() ? plan(5000) : visit()), ms); }
+function plan(ms) { if (soundOn()) prepare(...HOS); clearTimeout(nextTimer); nextTimer = setTimeout(() => (busy() ? plan(5000) : visit()), ms); }
 
 let sq = 0, turn = 0; // goes up whenever he starts saying something else, so late callbacks from the previous line are ignored
-function speak(line, priv) {
+async function speak([id, line]) {
   const mine = ++turn, now = performance.now();
   bubble.textContent = line;
   bubble.classList.add('show');
   leaveAt = now + Math.max(5600, 3000 + line.length * 70);
   play('pop'); play('bells', 0.1);
-  const ho = play('hoho', 0.35), wait = ho ? (ho + 0.6) * 1000 : 700; // the wish follows the laugh
-  talkUntil = now + wait - 150; if (ho) laugh = ho + 0.35;
-  setTimeout(() => {
-    if (!on || target === 0 || mine !== turn) return;
-    speaking = say(line, () => { if (mine !== turn) return; speaking = false; talkUntil = 0; leaveAt = Math.max(leaveAt, performance.now() + 1200); }, priv);
-    if (speaking) leaveAt = Math.max(leaveAt, performance.now() + 2500 + line.length * 90);
-    else { talkUntil = performance.now() + 1200 + line.length * 35; leaveAt = Math.max(leaveAt, performance.now() + play('tune') * 1000); } // no voice on this device: a carol instead
-  }, wait);
+  const ho = await say(any(HOS), () => mine === turn);
+  if (mine !== turn) return;
+  laugh = ho; talkUntil = performance.now() + (ho || 0.5) * 1000;
+  leaveAt = Math.max(leaveAt, talkUntil + 4000);
+  await new Promise(r => setTimeout(r, (ho + 0.25) * 1000)); // the wish follows the laugh
+  if (!on || target === 0 || mine !== turn) return;
+  const len = id ? await say(id, () => mine === turn) : 0;
+  if (mine !== turn) return;
+  talkUntil = performance.now() + (len ? len * 1000 : 900 + line.length * 35);
+  leaveAt = Math.max(leaveAt, talkUntil + 1400);
 }
 
 function visit(line, where) {
@@ -179,39 +185,43 @@ function visit(line, where) {
   layer.className = 'santa ' + side; layer.style.cssText = `top:${top}px;width:${w}px;height:${h}px;--room:${vw - w - 12}px`;
   layer.hidden = false;
   S.flip.scale.x = side === 'left' ? 1 : -1;
-  p = RM() ? 1 : 0; pv = 0; target = 1; bend = 1.5; bv = 0; t = 0; laugh = 0; blinkAt = 1.2; speaking = false; leaveAt = talkUntil = 0;
+  p = RM() ? 1 : 0; pv = 0; target = 1; bend = 1.5; bv = 0; t = 0; laugh = 0; blinkAt = 1.2; leaveAt = talkUntil = 0;
   last = performance.now(); requestAnimationFrame(frame);
   play('slide');
-  let priv = false;
   if (!line) {
-    const d = new Date(), past = d.getMonth() !== 11 || d.getDate() > 26, pool = WISHES.filter(w => w !== lastLine && !(past && w.includes('Carnival')));
-    line = lastLine = pool[Math.floor(Math.random() * pool.length)];
-    const name = !$('editor')?.hidden && $('wName')?.value.trim().split(/\s+/)[0]; // greet the signed-in person now and then
-    if (name && name.length < 16 && Math.random() < 0.2) { line = `Merry Christmas, ${name}! You're my favourite. Don't tell the others.`; priv = true; }
+    const d = new Date(), past = d.getMonth() !== 11 || d.getDate() > 26, pool = WISHES.filter(w => w[0] !== lastLine && !(past && w[0] === 'carnival'));
+    line = any(pool); lastLine = line[0];
+    const name = !$('editor')?.hidden && $('wName')?.value.trim().split(/\s+/)[0]; // now and then the bubble greets the signed-in person
+    if (name && name.length < 16 && Math.random() < 0.2) line = ['fav', `Merry Christmas, ${name}! You're my favourite. Don't tell the others.`];
   }
-  setTimeout(() => on && speak(line, priv), RM() ? 100 : 450);
+  if (line[0] && soundOn()) prepare(line[0]);
+  setTimeout(() => on && speak(line), RM() ? 100 : 450);
 }
-function leave() { if (target) play('slide', 0, 0); target = 0; turn++; bubble.classList.remove('show'); if (speaking) { hush(); speaking = false; } }
+function leave() { if (target) play('slide', 0, 0); target = 0; turn++; talkUntil = laugh = 0; bubble.classList.remove('show'); hush(); }
 function gone() { on = false; layer.hidden = true; plan(rand(...EVERY)); }
 
 const np = new THREE.Vector3();
-tap.onclick = e => { // a belly laugh, or an indignant honk if you get him on the nose
+tap.onclick = async e => { // a belly laugh, or an indignant honk if you get him on the nose
   if (target === 0) return;
-  turn++; hush(); speaking = false;
-  const r = layer.getBoundingClientRect(), now = performance.now();
+  const mine = ++turn, r = layer.getBoundingClientRect(), now = performance.now();
+  hush(); talkUntil = laugh = 0;
   S.nose.getWorldPosition(np).project(S.cam);
   const onNose = Math.hypot(e.clientX - r.left - (np.x + 1) / 2 * r.width, e.clientY - r.top - (1 - np.y) / 2 * r.height) < r.width * 0.085;
-  bubble.classList.add('show');
+  bubble.classList.add('show'); leaveAt = now + 3600;
   if (onNose) {
-    sq = 1; play('honk'); play('boing', 0.4);
-    bubble.textContent = NOSE[Math.floor(Math.random() * NOSE.length)];
-    const len = play('hoho', 1.1); laugh = 0; talkUntil = now + 1200 + len * 1000;
-    leaveAt = now + 3600 + len * 1000;
+    const [id, line] = any(NOSE);
+    sq = 1; play('honk'); play('boing', 0.4); bubble.textContent = line;
+    prepare(id); await new Promise(r => setTimeout(r, 750));
+    if (mine !== turn) return;
+    const len = await say(id, () => mine === turn);
+    if (mine === turn) { talkUntil = performance.now() + (len || 1.2) * 1000; leaveAt = talkUntil + 1500; }
   } else {
-    bubble.textContent = 'Ho ho ho ho ho!';
-    const ha = play('giggle'), len = play('tune', ha + 0.3);
-    laugh = ha || 1.5; talkUntil = now + laugh * 1000;
-    leaveAt = now + (len ? (ha + len) * 1000 + 600 : 3000);
+    const [id, line] = any(LAUGHS);
+    bubble.textContent = line; laugh = 1.5;
+    const ha = await say(id, () => mine === turn);
+    if (mine !== turn) return;
+    laugh = ha || 1.5; talkUntil = performance.now() + laugh * 1000;
+    leaveAt = talkUntil + (ha ? play('tune', ha + 0.3) * 1000 + 500 : 1500);
   }
 };
 
@@ -219,7 +229,7 @@ function frame(now) {
   if (!on) return;
   const dt = Math.min(0.04, (now - last) / 1000); last = now; t += dt;
   const calm = RM();
-  if (target === 1 && leaveAt && now > leaveAt && !(speaking && now < leaveAt + 4000)) leave();
+  if (target === 1 && leaveAt && now > leaveAt) leave();
   if (document.querySelector('dialog[open]') && target === 1) leave();
 
   // spring in with a small overshoot, duck out quickly
@@ -245,8 +255,9 @@ function frame(now) {
   lookX += (ax - lookX) * (1 - Math.exp(-dt * 5)); lookY += (ay - lookY) * (1 - Math.exp(-dt * 5));
   S.head.rotation.set(lookY, lookX, LEAN - 0.2 - sway); // keeps his face nearly upright
 
-  const talking = now < talkUntil || speaking || laugh > 0;
-  const open = talking ? 0.35 + 0.65 * Math.abs(Math.sin(t * 9.5) * Math.sin(t * 3.1 + 1)) : 0;
+  // his lips follow the real loudness of the voice; without sound they just move along with the bubble
+  const talking = now < talkUntil || laugh > 0, loud = level();
+  const open = loud > 0.02 ? loud * 1.15 : talking && !soundPlaying() ? 0.35 + 0.65 * Math.abs(Math.sin(t * 9.5) * Math.sin(t * 3.1 + 1)) : 0;
   S.mouth.scale.y += (0.045 + open * 0.09 - S.mouth.scale.y) * (1 - Math.exp(-dt * 22));
   S.jaw.position.y = -(S.mouth.scale.y - 0.045) * 1.1;
   if (t > blinkAt + 0.14) blinkAt = t + rand(1.6, 4);
@@ -263,7 +274,7 @@ function frame(now) {
 }
 
 // a visit on request: Santa approves when someone adds a wish (wide screens only, so he never covers the form)
-addEventListener('santa:cheer', () => { if (innerWidth >= 900) setTimeout(() => visit(CHEERS[Math.floor(Math.random() * CHEERS.length)], 'right'), 900); });
+addEventListener('santa:cheer', () => { if (innerWidth >= 900) setTimeout(() => visit(any(CHEERS), 'right'), 900); });
 addEventListener('santa:visit', e => visit(e.detail?.line, e.detail?.side));
-document.addEventListener('visibilitychange', () => { if (document.hidden) { hush(); speaking = false; } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) hush(); });
 plan(FIRST);
