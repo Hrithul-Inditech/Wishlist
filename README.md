@@ -26,7 +26,7 @@ Enable **Email/Password**. **Email link (passwordless sign-in)** isn't needed an
 
 **Free plan limits:** the Spark plan sends up to 1,000 address confirmations and 150 password resets a day. Each person needs one confirmation, when they create their account. (Emailed sign-in links are limited to 5 a day, which is why the board uses passwords.)
 
-Then go to **Authentication → Settings → Authorized domains → Add domain** and add `<your-github-username>.github.io` (or your custom domain).
+There's no need to add the site to **Authorized domains**: password sign-in works from any address, so the same board can run on GitHub Pages and Vercel at once.
 
 ### 3. Create the database and lock it to the domain
 1. **Build → Firestore Database → Create database**. Pick a nearby location and start in **production mode**.

@@ -797,7 +797,7 @@ const AUTH_ERRORS = {
 };
 AUTH_ERRORS['auth/wrong-password'] = AUTH_ERRORS['auth/user-not-found'] = AUTH_ERRORS['auth/invalid-credential'];
 const authFail = (el, err) => { console.error(err); toast(el, AUTH_ERRORS[err?.code] || `That didn't work. Please tell the organiser: ${err?.code || 'unknown error'}.`, null, true); };
-const backHere = {url: location.origin + location.pathname};
+// No return address in these emails: Firebase refuses any site missing from its authorised domains, and the board is on more than one.
 
 let joining;
 function setMode(join) {
@@ -853,7 +853,7 @@ $('lForgot').onclick = async () => {
   if (!v) return;
   $('lForgot').disabled = true;
   try {
-    await sendPasswordResetEmail(auth, v, backHere);
+    await sendPasswordResetEmail(auth, v);
     toast('ltoast', `If ${v} has an account, a link to set a new password is on its way. Check your junk folder too.`);
   } catch (err) { authFail('ltoast', err); }
   finally { $('lForgot').disabled = false; }
@@ -863,7 +863,7 @@ $('lForgot').onclick = async () => {
 async function sendConfirm(user) {
   $('vAgain').disabled = true;
   try {
-    await sendEmailVerification(user, backHere);
+    await sendEmailVerification(user);
     toast('vtoast', 'Confirmation email sent.');
   } catch (err) { authFail('vtoast', err); }
   finally { setTimeout(() => { $('vAgain').disabled = false; }, 30000); }
