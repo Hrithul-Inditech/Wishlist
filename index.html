@@ -33,7 +33,10 @@ nav{position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-con
  background:rgba(61,9,20,.72);-webkit-backdrop-filter:blur(16px) saturate(140%);backdrop-filter:blur(16px) saturate(140%);border-bottom:1px solid rgba(233,196,106,.28)}
 @media (prefers-reduced-transparency:reduce){nav{background:var(--deep);backdrop-filter:none}}
 nav b{font-family:Cinzel,Georgia,serif;color:var(--gold);font-size:18px;display:flex;align-items:center;gap:10px}
-nav .me{display:flex;align-items:center;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:14px}
+#sound{min-height:40px;width:40px;padding:0;order:3}
+#sound svg{width:20px;height:20px}
+#sound.off .on,#sound:not(.off) .mute{display:none}
+nav .me{margin-left:auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:14px}
 
 header{position:relative;overflow:hidden}
 header,main,footer{position:relative;z-index:1}
@@ -168,8 +171,20 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .tw{position:absolute;width:10px;height:10px;pointer-events:none;background:radial-gradient(circle,#fff8dc 0 20%,transparent 22%),linear-gradient(90deg,transparent 45%,#f6e3a1 45% 55%,transparent 55%),linear-gradient(0deg,transparent 45%,#f6e3a1 45% 55%,transparent 55%);animation:tw 3.2s ease-in-out infinite}
 @keyframes tw{0%,100%{opacity:.15;transform:scale(.6)}50%{opacity:1;transform:scale(1.1)}}
 #fx{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:50}
+/* Santa peeks in from a screen edge; only his own oval catches taps */
+.santa{position:fixed;z-index:40;pointer-events:none}
+.santa.left{left:0}.santa.right{right:0}
+.santa canvas{display:block}
+.santa button{all:unset;position:absolute;top:10%;width:70%;height:72%;border-radius:50%;pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.santa.left button{left:0}.santa.right button{right:0}
+.santa p{position:absolute;top:30%;margin:0;width:max-content;max-width:min(250px,var(--room));padding:12px 16px;border-radius:16px;background:linear-gradient(170deg,var(--paper),var(--paper2));color:var(--tagink);font-weight:700;font-size:16px;line-height:1.35;box-shadow:0 10px 26px rgba(20,0,6,.45);opacity:0;transform:scale(.7);transition:transform .32s cubic-bezier(.2,.9,.3,1.35),opacity .18s}
+.santa.left p{left:88%;transform-origin:0 60%}.santa.right p{right:88%;transform-origin:100% 60%}
+.santa p::before{content:"";position:absolute;top:calc(50% - 8px);border:8px solid transparent}
+.santa.left p::before{left:-14px;border-right-color:var(--paper)}.santa.right p::before{right:-14px;border-left-color:var(--paper2)}
+.santa p.show{opacity:1;transform:none}
+@media(max-width:820px){nav .me{order:4;width:100%;margin:0}.santa p{font-size:15px;padding:10px 13px}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-@media(prefers-reduced-motion:reduce){.tw,h1{animation:none}.tw{opacity:.6}.mine li.in,.toast.pop,.tag.glow{animation:none}.btn,.btn:active{transition:none;transform:none}}
+@media(prefers-reduced-motion:reduce){.tw,h1{animation:none}.tw{opacity:.6}.mine li.in,.toast.pop,.tag.glow{animation:none}.btn,.btn:active{transition:none;transform:none}.santa p{transform:none;transition:opacity .2s}}
 </style>
 </head>
 <body>
@@ -177,6 +192,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 <nav>
  <b><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.4 6.9H22l-6 4.4 2.3 7.1L12 16l-6.3 4.4L8 13.3 2 8.9h7.6z" fill="#e9c46a"/></svg>X-citing Carnival</b>
  <div class="me"><span id="whoami">Loading…</span><button class="btn ghost small" id="out" type="button" hidden>Sign out</button></div>
+ <button class="btn ghost" id="sound" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path class="on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="mute" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
 </nav>
 
 <header>
@@ -271,6 +287,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 <canvas id="fx" aria-hidden="true"></canvas>
 
 <script type="module" src="scene.js"></script>
+<script type="module" src="santa.js"></script>
 <script type="module">
 import config from './firebase-config.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
@@ -433,6 +450,7 @@ hdr.addEventListener('pointermove', e => {
 // clicking a bauble rings it: a bigger swing, a chime and a puff of confetti
 let actx = null;
 function chime(f) {
+  if (document.documentElement.dataset.sound === 'off') return; // the sound button in the top bar
   try {
     actx = actx || new (window.AudioContext || window.webkitAudioContext)();
     const t = actx.currentTime;
