@@ -1,4 +1,4 @@
-// Interactive 3D hero: a low-poly Christmas tree with baubles, garland lights, gifts and falling gold sparkles.
+// Interactive 3D hero: a low-poly Christmas tree with baubles, garland lights and gifts.
 // Drag to spin (velocity carries into the spin), tap baubles / the star / gifts for a reaction.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -158,17 +158,8 @@ function start() {
   const shadow = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 5.2), new THREE.MeshBasicMaterial({ map: tex([[0, 'rgba(20,0,6,.6)'], [0.6, 'rgba(20,0,6,.25)'], [1, 'rgba(20,0,6,0)']]), transparent: true, depthWrite: false }));
   shadow.rotation.x = -Math.PI / 2; shadow.position.y = -0.19; world.add(shadow);
 
-  // ---- falling sparkles ----
+  // sparkle sprite for tap bursts (the falling snow now lives in a page-wide layer in index.html)
   const sparkTex = tex([[0, 'rgba(255,255,255,1)'], [0.2, 'rgba(255,236,180,.9)'], [0.5, 'rgba(233,196,106,.25)'], [1, 'rgba(233,196,106,0)']], 64);
-  const NS = innerWidth < 700 ? 240 : 520;
-  const sp = new Float32Array(NS * 3), spd = new Float32Array(NS);
-  for (let i = 0; i < NS; i++) {
-    sp[i * 3] = rnd() * 15 - 11; sp[i * 3 + 1] = rnd() * 9 - 1; sp[i * 3 + 2] = (rnd() - 0.5) * 8;
-    spd[i] = 0.25 + rnd() * 0.55;
-  }
-  const snowG = new THREE.BufferGeometry(); snowG.setAttribute('position', new THREE.BufferAttribute(sp, 3));
-  const snow = new THREE.Points(snowG, new THREE.PointsMaterial({ size: 0.09, map: sparkTex, color: 0xffe7a8, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-  scene.add(snow);
 
   // ---- burst particles (tap reactions) ----
   const NB = 300;
@@ -200,7 +191,6 @@ function start() {
   const AUTO = () => (RM() ? 0 : 0.18);
   let spin = AUTO();
   const par = { x: 0, y: 0, tx: 0, ty: 0 };
-  const hint = host.querySelector('.hint');
 
   function hit(e) {
     const r = cv.getBoundingClientRect();
@@ -214,7 +204,7 @@ function start() {
     if (d.kind === 'bauble') { d.sv += 9; burst(o, 34); }
     else if (d.kind === 'star') { d.spin += 16; burst(o, 90, 3.4); }
     else if (d.kind === 'gift') { if (o.position.y <= d.y0 + 0.01) d.vy = 3.1; burst(o, 30, 2); }
-    hint?.classList.add('used');
+
   }
   cv.addEventListener('pointerdown', e => {
     down = true; moved = false; sx = lx = e.clientX; sy = e.clientY; lt = performance.now(); vel = 0;
@@ -225,7 +215,7 @@ function start() {
     par.tx = ((e.clientX - r.left) / r.width - 0.5) * 2;
     par.ty = ((e.clientY - r.top) / r.height - 0.5) * 2;
     if (down) {
-      if (!moved && Math.hypot(e.clientX - sx, e.clientY - sy) > 6) { moved = true; host.classList.add('grab'); hint?.classList.add('used'); }
+      if (!moved && Math.hypot(e.clientX - sx, e.clientY - sy) > 6) { moved = true; host.classList.add('grab'); }
       if (moved) {
         const now = performance.now(), dx = e.clientX - lx, dt = Math.max(1, now - lt) / 1000;
         const dr = dx * 0.011;
@@ -292,12 +282,6 @@ function start() {
         tmp.updateMatrix(); lights.setMatrixAt(i, tmp.matrix);
       }
       lights.instanceMatrix.needsUpdate = true;
-      for (let i = 0; i < NS; i++) {
-        sp[i * 3 + 1] -= spd[i] * dt;
-        sp[i * 3] += Math.sin(t * 0.6 + i) * 0.0025;
-        if (sp[i * 3 + 1] < -1) sp[i * 3 + 1] = 8;
-      }
-      snowG.attributes.position.needsUpdate = true;
     }
     let alive = false;
     for (let i = 0; i < NB; i++) {
@@ -330,7 +314,6 @@ function start() {
     camera.setViewOffset(w, h, w / 2 - cx, -0.32 * ppu, w, h); // nudge down so the star's glow isn't clipped
     camera.updateProjectionMatrix();
     host.style.setProperty('--cx', cx + 'px');
-    if (hint) { const half = hint.offsetWidth / 2 + 14; hint.style.left = Math.max(half, Math.min(w - half, cx - tw / 2 - half + 8)) + 'px'; } // beside the tree, not over the gifts
     wake();
   });
   sizer.observe(host);
