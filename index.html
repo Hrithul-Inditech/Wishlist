@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Secret Santa wishlist board</title>
+<meta name="description" content="Our Secret Santa wishlist board: pin your gift tag and see what your colleagues would love to unwrap.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,800&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2l2.4 6.9H22l-6 4.4 2.3 7.1L12 16l-6.3 4.4L8 13.3 2 8.9h7.6z' fill='%23e9c46a'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:dark;--bg:#5a0f1f;--deep:#3d0914;--wine:#7a1a2e;--gold:#e9c46a;--gold2:#f6e3a1;--gold3:#b8893a;--paper:#fbf1d6;--paper2:#f1dfae;--ink:#fbeff0;--tagink:#4a0c19;--green:#1f4a33;--green2:#2f6b4a;--muted:#e7c9cf}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip;
+ background-image:radial-gradient(circle at 20% 10%,rgba(233,196,106,.10),transparent 40%),radial-gradient(circle at 85% 30%,rgba(233,196,106,.08),transparent 35%),
+ radial-gradient(1.5px 1.5px at 12% 22%,#f6e3a1 50%,transparent 51%),radial-gradient(1px 1px at 33% 64%,#f6e3a1 50%,transparent 51%),radial-gradient(1.5px 1.5px at 71% 18%,#f6e3a1 50%,transparent 51%),radial-gradient(1px 1px at 88% 72%,#f6e3a1 50%,transparent 51%),radial-gradient(1px 1px at 52% 40%,#f6e3a1 50%,transparent 51%);
+ background-size:auto,auto,340px 340px,260px 260px,420px 420px,300px 300px,220px 220px;background-attachment:fixed}
+a{color:var(--gold2)}
+button,input,select,textarea{font:inherit}
+[hidden]{display:none!important}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+nav{display:flex;align-items:center;justify-content:space-between;gap:12px 16px;flex-wrap:wrap;padding:10px max(5vw,16px);background:var(--deep);border-bottom:1px solid rgba(233,196,106,.35)}
+nav b{font-family:Cinzel,Georgia,serif;letter-spacing:.02em;color:var(--gold);font-size:18px;display:flex;align-items:center;gap:10px}
+nav .me{display:flex;align-items:center;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:14px}
+header{position:relative;overflow:hidden}
+.garland{display:block;width:100%;height:auto;max-height:150px}
+h1{font-family:Cinzel,Georgia,serif;font-weight:800;font-size:clamp(34px,5.4vw,52px);line-height:1.05;margin:0 0 12px;
+ background:linear-gradient(100deg,#b8893a 0%,#f6e3a1 30%,#e9c46a 50%,#fff6d6 62%,#c9973f 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:var(--gold)}
+.lead{max-width:62ch;color:var(--muted);margin:0 0 20px;font-size:17px}
+.stats{display:flex;gap:28px;flex-wrap:wrap;margin:0}
+.stats div{display:flex;flex-direction:column}
+.stats strong{font-family:Cinzel,Georgia,serif;font-size:36px;line-height:1;color:var(--gold2)}
+.stats small{color:var(--muted);font-size:14px}
+.grid{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:linear-gradient(160deg,var(--green) 0%,#173a28 100%);border:1px solid rgba(233,196,106,.45);border-radius:18px;padding:22px;box-shadow:0 18px 40px rgba(0,0,0,.35),inset 0 1px 0 rgba(246,227,161,.18);position:sticky;top:16px}
+@media(max-width:900px){.panel{position:static}}
+.panel h2,.boardhead h2{font-family:Cinzel,Georgia,serif;font-weight:600;font-size:24px;line-height:1.1;margin:0 0 4px;color:var(--gold2)}
+.panel p.sub{margin:0 0 16px;color:#cfe3d6;font-size:15px}
+label{display:block;font-size:14px;font-weight:600;color:#e6f0ea;margin:12px 0 6px}
+input,textarea,select{width:100%;font-size:16px;color:var(--tagink);background:var(--paper);border:1px solid var(--gold3);border-radius:10px;padding:11px 12px;min-height:44px}
+textarea{resize:vertical;min-height:70px}
+input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.check{display:flex;align-items:center;gap:10px;margin-top:14px;font-weight:600;color:#e6f0ea;font-size:15px;cursor:pointer}
+.check input{width:22px;height:22px;min-height:0;accent-color:var(--gold)}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.btn{min-height:44px;padding:10px 18px;border-radius:999px;border:1px solid var(--gold3);background:linear-gradient(180deg,#f6e3a1,#d9aa52);color:#3d0914;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:10px}
+.btn:hover{filter:brightness(1.06)}
+.btn.ghost{background:transparent;color:var(--gold2)}
+.btn.small{min-height:36px;padding:6px 14px;font-size:14px}
+.btn.wide{width:100%}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.or{display:flex;align-items:center;gap:12px;color:#cfe3d6;font-size:14px;margin:18px 0 2px}
+.or::before,.or::after{content:"";flex:1;height:1px;background:rgba(233,196,106,.35)}
+.suffix{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;background:var(--paper);border:1px solid var(--gold3);border-radius:10px}
+.suffix input{border:0;background:transparent}
+.suffix span{padding:0 12px;color:#7a3a46;font-weight:700;font-size:15px}
+.mine{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:8px}
+.mine li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;background:rgba(0,0,0,.18);border:1px solid rgba(233,196,106,.25);border-radius:12px;padding:8px 8px 8px 12px}
+.mine li span{overflow-wrap:anywhere;font-size:15px}
+.mine li em{font-style:normal;color:var(--gold);margin-right:4px}
+.ic{display:flex;gap:2px}
+.ic button{min-width:44px;min-height:44px;border:0;background:transparent;color:var(--gold2);border-radius:10px;cursor:pointer;font-size:14px;font-weight:700}
+.ic button:hover{background:rgba(246,227,161,.12)}
+.ic button:disabled{opacity:.3;cursor:default}
+.toast{margin-top:12px;font-size:14px;color:var(--gold2);min-height:1.4em}
+.toast.err{color:#ffc4cc}
+.toast button{background:none;border:0;color:var(--gold);text-decoration:underline;font-weight:800;cursor:pointer;min-height:32px}
+.boardhead{display:flex;justify-content:space-between;align-items:end;gap:14px;flex-wrap:wrap;margin-bottom:22px}
+.boardhead p{margin:0;color:var(--muted);font-size:15px}
+#q{max-width:300px;background:var(--deep);color:var(--ink);border-color:rgba(233,196,106,.5)}
+#q::placeholder{color:#c8a3aa}
+.board{columns:3 270px;column-gap:22px}
+.tagw{position:relative;break-inside:avoid;display:inline-block;width:100%;margin:26px 0 8px;filter:drop-shadow(0 10px 14px rgba(0,0,0,.28))}
+.tagw::before{content:"";position:absolute;left:50%;top:-14px;width:2px;height:40px;background:var(--green2);transform:translateX(-50%) rotate(-8deg);z-index:2}
+.tag{position:relative;background:linear-gradient(170deg,var(--paper) 0%,var(--paper2) 100%);color:var(--tagink);border-radius:6px 6px 14px 14px;padding:30px 18px 18px;
+ clip-path:polygon(22% 0,78% 0,100% 9%,100% 100%,0 100%,0 9%);transform:rotate(var(--r,0deg))}
+.tag::before{content:"";position:absolute;left:50%;top:12px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--bg);box-shadow:0 0 0 3px var(--gold3)}
+.tag.you{background:linear-gradient(170deg,#fff6d6 0%,#f3d98d 100%)}
+.who{display:flex;align-items:center;gap:10px;margin:4px 0 10px;border-bottom:1px dashed rgba(74,12,25,.35);padding-bottom:10px}
+.av{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--wine);color:var(--gold2);font-weight:800;font-size:14px;border:2px solid var(--gold3)}
+.who h3{margin:0;font-family:Cinzel,Georgia,serif;font-size:18px;line-height:1.15;overflow-wrap:anywhere}
+.who small{display:block;font-size:13px;color:#7a3a46}
+.tag ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.tag li{padding-left:22px;position:relative;overflow-wrap:anywhere}
+.tag li::before{content:"";position:absolute;left:2px;top:.45em;width:10px;height:10px;background:var(--wine);transform:rotate(45deg);border-radius:2px}
+.tag li.top::before{background:var(--gold3);box-shadow:0 0 0 2px #fff6d6,0 0 0 3px var(--gold3)}
+.tag li b{font-weight:800}
+.tag li .meta{display:block;font-size:13px;color:#6b2a37}
+.tag li a{color:var(--wine);font-weight:700;font-size:13px}
+.pill{display:inline-block;font-size:13px;font-weight:800;color:var(--green);background:rgba(31,74,51,.12);border-radius:999px;padding:0 8px;margin-left:6px}
+.hints{margin:12px 0 0;padding:10px 12px;background:rgba(31,74,51,.10);border-left:3px solid var(--green2);border-radius:6px;font-size:14px;color:#2a3a2f;overflow-wrap:anywhere}
+.empty{border:2px dashed rgba(233,196,106,.45);border-radius:18px;padding:40px 24px;text-align:center;color:var(--muted)}
+.empty svg{width:120px;height:auto;margin-bottom:10px}
+.empty strong{display:block;font-family:Cinzel,Georgia,serif;color:var(--gold2);font-size:22px;margin-bottom:4px}
+footer{background:var(--deep);border-top:1px solid rgba(233,196,106,.35);color:var(--muted);font-size:14px}
+footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.tw{position:absolute;width:10px;height:10px;pointer-events:none;background:radial-gradient(circle,#fff8dc 0 20%,transparent 22%),linear-gradient(90deg,transparent 45%,#f6e3a1 45% 55%,transparent 55%),linear-gradient(0deg,transparent 45%,#f6e3a1 45% 55%,transparent 55%);animation:tw 3.2s ease-in-out infinite}
+@keyframes tw{0%,100%{opacity:.15;transform:scale(.6)}50%{opacity:1;transform:scale(1.1)}}
+@media(prefers-reduced-motion:reduce){.tw{animation:none;opacity:.6}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<nav>
+ <b><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.4 6.9H22l-6 4.4 2.3 7.1L12 16l-6.3 4.4L8 13.3 2 8.9h7.6z" fill="#e9c46a"/></svg>Secret Santa</b>
+ <div class="me"><span id="whoami">Loading…</span><button class="btn ghost small" id="out" type="button" hidden>Sign out</button></div>
+</nav>
+
+<header>
+ <svg class="garland" viewBox="0 0 1200 150" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+  <defs>
+   <radialGradient id="bg1" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#fff6d6"/><stop offset=".45" stop-color="#e9c46a"/><stop offset="1" stop-color="#8f6420"/></radialGradient>
+   <radialGradient id="br1" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#d4566e"/><stop offset=".5" stop-color="#8a1730"/><stop offset="1" stop-color="#3d0914"/></radialGradient>
+   <radialGradient id="bgr" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#5fa37c"/><stop offset=".5" stop-color="#1f4a33"/><stop offset="1" stop-color="#0e2618"/></radialGradient>
+   <g id="leaf"><path d="M0 0c10-6 22-4 30 4-6 2-8 8-4 12-8-2-12 2-12 8-6-6-14-6-14-6 2-6-2-12 0-18z" fill="#1f4a33"/><path d="M2 2 C10 6 18 10 24 18" stroke="#2f6b4a" stroke-width="1.5" fill="none"/></g>
+  </defs>
+  <path d="M-20 18 Q150 70 300 28 T600 30 T900 28 T1220 18" fill="none" stroke="#1f4a33" stroke-width="14" stroke-linecap="round"/>
+  <path d="M-20 18 Q150 70 300 28 T600 30 T900 28 T1220 18" fill="none" stroke="#e9c46a" stroke-width="2" stroke-dasharray="2 10" stroke-linecap="round"/>
+  <g id="orn"></g>
+ </svg>
+ <div class="band wrap" style="padding-top:8px;position:relative">
+  <h1>Our Secret Santa wishlist board</h1>
+  <p class="lead">Pin your gift tag to the board: add a few things you'd love to unwrap, with a link and a hint or two. Your Secret Santa browses the tags and picks something from yours.</p>
+  <div class="stats" aria-live="polite">
+   <div><strong id="sPeople">–</strong><small>colleagues pinned</small></div>
+   <div><strong id="sWishes">–</strong><small>wishes on the board</small></div>
+   <div><strong id="sDays">–</strong><small id="sDaysL">days to Christmas</small></div>
+  </div>
+ </div>
+</header>
+
+<main class="band wrap" style="padding-top:8px">
+ <div class="grid">
+  <section class="panel" aria-labelledby="loginTitle" id="login" hidden>
+   <h2 id="loginTitle">Sign in to join</h2>
+   <p class="sub">This board is only for colleagues with an @<span class="dom"></span> email address.</p>
+   <form id="lf" autocomplete="on">
+    <label for="lEmail">Your work email</label>
+    <div class="suffix"><input id="lEmail" name="email" autocomplete="username" inputmode="email" maxlength="64" required placeholder="first.last"><span>@<span class="dom"></span></span></div>
+    <div class="btns"><button class="btn wide" id="lSend" type="submit">Email me a sign-in link</button></div>
+   </form>
+   <div class="or">or</div>
+   <div class="btns" style="margin-top:10px"><button class="btn ghost wide" id="lGoogle" type="button">
+    <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+    Continue with Google</button></div>
+   <div class="toast" id="ltoast" role="status" aria-live="polite"></div>
+  </section>
+
+  <section class="panel" aria-labelledby="formTitle" id="editor" hidden>
+   <h2 id="formTitle">Your gift tag</h2>
+   <p class="sub">Only you can change your tag. Everyone signed in can read it.</p>
+   <label for="wName">Name on your tag</label>
+   <input id="wName" maxlength="60" autocomplete="name" placeholder="Your name">
+   <form id="f" autocomplete="off">
+    <label for="wTitle">What would you love?</label>
+    <input id="wTitle" maxlength="120" required placeholder="A cosy knitted scarf">
+    <label for="wLink">Link (optional)</label>
+    <input id="wLink" type="url" inputmode="url" maxlength="500" placeholder="https://…">
+    <div class="row">
+     <div><label for="wPrice">Budget</label>
+      <select id="wPrice"><option value="">Any</option><option>Under 10</option><option>10–20</option><option>20–30</option><option>30+</option></select></div>
+     <div><label for="wNote">Size, colour…</label>
+      <input id="wNote" maxlength="80" placeholder="Green, size M"></div>
+    </div>
+    <label class="check" for="wTop"><input id="wTop" type="checkbox">This is my top pick</label>
+    <div class="btns">
+     <button class="btn" id="save" type="submit" disabled>Add to my tag</button>
+     <button class="btn ghost" id="cancel" type="button" hidden>Cancel edit</button>
+    </div>
+   </form>
+   <ul class="mine" id="mine"></ul>
+   <label for="wHints" style="margin-top:20px">Good to know (sizes, allergies, things you don't want)</label>
+   <textarea id="wHints" maxlength="300" placeholder="No chocolate please, I'm a size M, love anything green"></textarea>
+   <div class="btns"><button class="btn ghost" id="saveHints" type="button" disabled>Save name and hints</button></div>
+   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </section>
+
+  <section aria-labelledby="boardTitle">
+   <div class="boardhead">
+    <div><h2 id="boardTitle">The board</h2><p>Gold diamonds mark each person's top pick.</p></div>
+    <label class="sr" for="q">Search names and wishes</label>
+    <input id="q" type="search" placeholder="Search names or wishes">
+   </div>
+   <div id="board" class="board"></div>
+   <div id="empty" class="empty">
+    <svg viewBox="0 0 120 100" aria-hidden="true"><rect x="18" y="40" width="84" height="56" rx="4" fill="#7a1a2e"/><rect x="12" y="28" width="96" height="18" rx="3" fill="#8a1730"/><rect x="54" y="28" width="12" height="68" fill="#e9c46a"/><path d="M60 28c-14-22-34-10-22 0zM60 28c14-22 34-10 22 0z" fill="none" stroke="#e9c46a" stroke-width="6" stroke-linejoin="round"/><rect x="18" y="46" width="84" height="5" fill="#3d0914" opacity=".4"/></svg>
+    <strong id="emptyT">Unwrapping the board…</strong>
+    <span id="emptyS">One moment.</span>
+   </div>
+  </section>
+ </div>
+</main>
+
+<footer class="band" style="padding-block:20px">
+ <div class="wrap"><span>Happy gifting, and keep your Secret Santa a secret.</span><span>Only signed-in @<span class="dom"></span> colleagues can see the tags.</span></div>
+</footer>
+
+<script type="module">
+import config from './firebase-config.js';
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { getAuth, onAuthStateChanged, signOut, GoogleAuthProvider, signInWithPopup, sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailLink } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { getFirestore, collection, doc, onSnapshot, setDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+const DOMAIN = (config.allowedDomain || 'inditechme.com').toLowerCase();
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const okUrl = u => typeof u === 'string' && /^https:\/\/[^\s]+$/i.test(u);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const allowed = e => typeof e === 'string' && e.toLowerCase().endsWith('@' + DOMAIN);
+const store = {get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} }};
+document.querySelectorAll('.dom').forEach(e => e.textContent = DOMAIN);
+
+// garland ornaments + twinkles
+const orn = [[90,'bg1',16],[200,'br1',13],[320,'bgr',12],[430,'bg1',15],[540,'br1',17],[660,'bg1',12],[770,'bgr',14],[880,'br1',13],[990,'bg1',16],[1110,'br1',14]];
+$('orn').innerHTML = orn.map(([x, g, r], i) => {
+  const y0 = 30 + Math.sin(x / 95) * 10, len = 26 + (i % 3) * 16, cy = y0 + len + r;
+  return `<line x1="${x}" y1="${y0}" x2="${x}" y2="${cy - r}" stroke="#b8893a" stroke-width="1.5"/>
+  <rect x="${x - 5}" y="${cy - r - 6}" width="10" height="7" rx="1.5" fill="#b8893a"/>
+  <circle cx="${x}" cy="${cy}" r="${r}" fill="url(#${g})"/>
+  <ellipse cx="${x - r * .35}" cy="${cy - r * .4}" rx="${r * .25}" ry="${r * .15}" fill="#fff" opacity=".55"/>`;
+}).join('') + [40,260,480,720,940,1160].map((x, i) => `<use href="#leaf" transform="translate(${x} ${20 + (i % 2) * 8}) rotate(${i % 2 ? 20 : -15})"/><use href="#leaf" transform="translate(${x + 4} 26) scale(-1 1) rotate(${i % 2 ? 10 : -25})"/><circle cx="${x + 2}" cy="30" r="4" fill="#a3122e"/><circle cx="${x + 8}" cy="33" r="3.5" fill="#c41e3a"/>`).join('');
+const hdr = document.querySelector('header');
+for (let i = 0; i < 14; i++) {
+  const s = document.createElement('i');
+  s.className = 'tw';
+  const sz = 6 + Math.random() * 10;
+  Object.assign(s.style, {left: Math.random() * 100 + '%', top: 20 + Math.random() * 75 + '%', width: sz + 'px', height: sz + 'px', animationDelay: (Math.random() * 3).toFixed(2) + 's'});
+  hdr.appendChild(s);
+}
+
+// countdown (local date)
+{
+  const now = new Date(), y = now.getMonth() === 11 && now.getDate() > 25 ? now.getFullYear() + 1 : now.getFullYear();
+  const d = Math.round((new Date(y, 11, 25) - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5);
+  $('sDays').textContent = d;
+  $('sDaysL').textContent = d === 0 ? 'Merry Christmas!' : d === 1 ? 'day to Christmas' : 'days to Christmas';
+}
+
+function setEmpty(t, s) { $('emptyT').textContent = t; $('emptyS').textContent = s; $('empty').hidden = false; }
+function toast(el, msg, undo, err) {
+  const t = $(el);
+  t.textContent = msg;
+  t.classList.toggle('err', !!err);
+  if (undo) { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Undo'; b.onclick = undo; t.append(' ', b); }
+}
+
+if (!config.apiKey || String(config.apiKey).startsWith('PASTE')) {
+  $('whoami').textContent = 'Setup needed';
+  setEmpty('Almost ready', 'Add your Firebase settings to firebase-config.js to switch the board on (see README).');
+  throw new Error('firebase-config.js is not filled in');
+}
+
+const app = initializeApp(config);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+let me = null, rows = {}, ready = false, editing = null, lastRemoved = null, chain = Promise.resolve(), unsub = null, fieldsLoaded = false;
+const mineDoc = () => rows[me?.uid] || {items: [], hints: '', name: ''};
+const defaultName = u => u.displayName || u.email.split('@')[0].split(/[._-]+/).map(w => w ? w[0].toUpperCase() + w.slice(1) : '').join(' ');
+
+// ---- sign-in ----
+let finishLink = null;
+$('lf').addEventListener('submit', async e => {
+  e.preventDefault();
+  let v = $('lEmail').value.trim().toLowerCase();
+  if (!v.includes('@')) v += '@' + DOMAIN;
+  if (!allowed(v)) return toast('ltoast', `Please use your @${DOMAIN} address.`, null, true);
+  if (finishLink) { const f = finishLink; finishLink = null; $('lSend').textContent = 'Email me a sign-in link'; return f(v); }
+  $('lSend').disabled = true;
+  try {
+    await sendSignInLinkToEmail(auth, v, {url: location.origin + location.pathname, handleCodeInApp: true});
+    store.set('ssEmail', v);
+    toast('ltoast', `Check ${v} for your sign-in link. Open it on this device.`);
+  } catch (err) {
+    console.error(err);
+    toast('ltoast', "Couldn't send the link. Check the address and try again.", null, true);
+  } finally { $('lSend').disabled = false; }
+});
+
+$('lGoogle').onclick = async () => {
+  const p = new GoogleAuthProvider();
+  p.setCustomParameters({hd: DOMAIN, prompt: 'select_account'});
+  try { await signInWithPopup(auth, p); }
+  catch (err) { if (err.code !== 'auth/popup-closed-by-user') { console.error(err); toast('ltoast', "Google sign-in didn't work. Try the email link instead.", null, true); } }
+};
+
+$('out').onclick = () => signOut(auth);
+
+if (isSignInWithEmailLink(auth, location.href)) {
+  const saved = store.get('ssEmail');
+  const finish = async email => {
+    try {
+      await signInWithEmailLink(auth, email, location.href);
+      store.set('ssEmail', null);
+      history.replaceState(null, '', location.pathname);
+    } catch (err) {
+      console.error(err);
+      toast('ltoast', 'That sign-in link has expired or was already used. Request a new one.', null, true);
+    }
+  };
+  if (saved) finish(saved);
+  else {
+    finishLink = finish;
+    $('lSend').textContent = 'Finish signing in';
+    toast('ltoast', 'You opened the link on a different device: enter your email and press the button to finish signing in.');
+  }
+}
+
+onAuthStateChanged(auth, async u => {
+  if (unsub) { unsub(); unsub = null; }
+  rows = {}; ready = false; fieldsLoaded = false; editing = null;
+  $('save').disabled = $('saveHints').disabled = true;
+  if (u && !allowed(u.email)) {
+    await signOut(auth);
+    toast('ltoast', `Only @${DOMAIN} accounts can join this board.`, null, true);
+    return;
+  }
+  me = u;
+  $('login').hidden = !!u;
+  $('editor').hidden = !u;
+  $('out').hidden = !u;
+  $('whoami').textContent = u ? 'Signed in as ' + u.email : 'Not signed in';
+  if (!u) {
+    $('board').innerHTML = '';
+    $('sPeople').textContent = $('sWishes').textContent = '–';
+    return setEmpty('Sign in to see the board', `The gift tags are only visible to @${DOMAIN} colleagues.`);
+  }
+  setEmpty('Unwrapping the board…', 'One moment.');
+  unsub = onSnapshot(collection(db, 'wishes'), snap => {
+    const next = {};
+    snap.forEach(d => next[d.id] = d.data());
+    rows = next;
+    if (!snap.metadata.fromCache && !ready) {
+      ready = true;
+      $('save').disabled = $('saveHints').disabled = false;
+    }
+    if (ready && !fieldsLoaded) {
+      fieldsLoaded = true;
+      const m = mineDoc();
+      if (document.activeElement !== $('wName')) $('wName').value = m.name || defaultName(u);
+      if (document.activeElement !== $('wHints')) $('wHints').value = m.hints || '';
+    }
+    render();
+  }, err => {
+    console.error(err);
+    setEmpty("Couldn't load the board", 'Check your connection and refresh the page.');
+  });
+});
+
+// ---- saving ----
+function save(next) {
+  if (!me || !ready) return;
+  const data = {items: next.items || [], hints: next.hints || '', name: (next.name || defaultName(me)).slice(0, 60), updated: Date.now()};
+  rows[me.uid] = data;
+  render();
+  const ref = doc(db, 'wishes', me.uid);
+  chain = chain.then(() => setDoc(ref, data)).catch(e => {
+    console.error(e);
+    toast('toast', "Couldn't save just now. Check your connection and try again.", null, true);
+  });
+}
+
+function initials(n) {
+  return (n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || '?';
+}
+
+function renderMine() {
+  const items = mineDoc().items || [];
+  $('mine').innerHTML = items.map((it, i) => `<li data-id="${esc(it.id)}"><span>${it.top ? '<em>★</em>' : ''}${esc(it.title)}</span>
+   <div class="ic"><button type="button" data-a="up" aria-label="Move up" ${i === 0 ? 'disabled' : ''}>↑</button><button type="button" data-a="edit" aria-label="Edit ${esc(it.title)}">Edit</button><button type="button" data-a="del" aria-label="Remove ${esc(it.title)}">✕</button></div></li>`).join('');
+}
+
+function render() {
+  renderMine();
+  const q = $('q').value.trim().toLowerCase();
+  const ids = Object.keys(rows).filter(id => (rows[id].items || []).length || rows[id].hints);
+  const all = ids.map(id => ({...rows[id], id, label: (rows[id].name || 'A colleague') + (id === me?.uid ? ' (you)' : '')}));
+  all.sort((a, b) => (b.id === me?.uid) - (a.id === me?.uid) || a.label.localeCompare(b.label));
+  const shown = q ? all.filter(p => (p.label + ' ' + (p.hints || '') + ' ' + (p.items || []).map(i => i.title + ' ' + (i.note || '')).join(' ')).toLowerCase().includes(q)) : all;
+  $('sPeople').textContent = all.length;
+  $('sWishes').textContent = all.reduce((s, p) => s + (p.items || []).length, 0);
+  $('board').innerHTML = shown.map((p, i) => {
+    const r = [-1.6, 1.2, -0.6, 1.8, -1.1, 0.7][i % 6];
+    const items = [...(p.items || [])].sort((a, b) => (b.top ? 1 : 0) - (a.top ? 1 : 0));
+    return `<div class="tagw"><article class="tag${p.id === me?.uid ? ' you' : ''}" style="--r:${r}deg">
+     <div class="who"><div class="av" aria-hidden="true">${esc(initials(p.name))}</div>
+      <div><h3>${esc(p.label)}</h3><small>${items.length} ${items.length === 1 ? 'wish' : 'wishes'}</small></div></div>
+     ${items.length ? `<ul>${items.map(it => `<li class="${it.top ? 'top' : ''}"><b>${esc(it.title)}</b>${it.price ? `<span class="pill">${esc(it.price)}</span>` : ''}
+       ${it.note || okUrl(it.link) ? `<span class="meta">${esc(it.note || '')}${it.note && okUrl(it.link) ? ' · ' : ''}${okUrl(it.link) ? `<a href="${esc(it.link)}" target="_blank" rel="noopener noreferrer">View item</a>` : ''}</span>` : ''}</li>`).join('')}</ul>` : ''}
+     ${p.hints ? `<p class="hints">${esc(p.hints)}</p>` : ''}
+    </article></div>`;
+  }).join('');
+  if (!shown.length) {
+    if (q && all.length) setEmpty('No tags match that search', 'Try a different name or gift.');
+    else setEmpty('The board is still empty', 'Be the first to pin a gift tag: add a wish on the left.');
+  } else $('empty').hidden = true;
+}
+
+function resetForm() {
+  editing = null;
+  $('f').reset();
+  $('save').textContent = 'Add to my tag';
+  $('cancel').hidden = true;
+}
+
+const currentName = () => $('wName').value.trim() || mineDoc().name || defaultName(me);
+
+$('f').addEventListener('submit', e => {
+  e.preventDefault();
+  const title = $('wTitle').value.trim();
+  if (!title) return;
+  let link = $('wLink').value.trim();
+  if (link && !/^https?:\/\//i.test(link)) link = 'https://' + link;
+  link = link.replace(/^http:\/\//i, 'https://');
+  const it = {id: editing || uid(), title, link: okUrl(link) ? link : '', price: $('wPrice').value, note: $('wNote').value.trim(), top: $('wTop').checked};
+  const d = mineDoc();
+  let items = (d.items || []).map(x => ({...x}));
+  if (it.top) items = items.map(x => ({...x, top: false}));
+  const i = items.findIndex(x => x.id === it.id);
+  if (i >= 0) items[i] = it; else items.push(it);
+  save({...d, name: currentName(), items});
+  toast('toast', editing ? 'Wish updated.' : 'Added to your tag.');
+  resetForm();
+  $('wTitle').focus();
+});
+
+$('cancel').onclick = resetForm;
+
+$('mine').addEventListener('click', e => {
+  const b = e.target.closest('button[data-a]');
+  if (!b) return;
+  const id = b.closest('li').dataset.id, d = mineDoc(), items = (d.items || []).map(x => ({...x}));
+  const i = items.findIndex(x => x.id === id);
+  if (i < 0) return;
+  if (b.dataset.a === 'edit') {
+    const it = items[i];
+    editing = id;
+    $('wTitle').value = it.title; $('wLink').value = it.link || ''; $('wPrice').value = it.price || ''; $('wNote').value = it.note || ''; $('wTop').checked = !!it.top;
+    $('save').textContent = 'Save changes'; $('cancel').hidden = false;
+    $('wTitle').focus();
+  } else if (b.dataset.a === 'up' && i > 0) {
+    [items[i - 1], items[i]] = [items[i], items[i - 1]];
+    save({...d, items});
+  } else if (b.dataset.a === 'del') {
+    lastRemoved = {it: items[i], at: i};
+    items.splice(i, 1);
+    if (editing === id) resetForm();
+    save({...d, items});
+    toast('toast', `Removed "${lastRemoved.it.title}".`, () => {
+      if (!lastRemoved) return;
+      const cur = mineDoc(), list = (cur.items || []).map(x => ({...x}));
+      list.splice(Math.min(lastRemoved.at, list.length), 0, lastRemoved.it);
+      lastRemoved = null;
+      save({...cur, items: list});
+      toast('toast', 'Wish restored.');
+    });
+  }
+});
+
+$('saveHints').onclick = () => {
+  save({...mineDoc(), name: currentName(), hints: $('wHints').value.trim()});
+  toast('toast', 'Saved.');
+};
+
+$('q').addEventListener('input', render);
+</script>
+</body>
+</html>
