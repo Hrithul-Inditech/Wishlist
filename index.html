@@ -375,9 +375,15 @@ function buildGarland() {
   for (let i = 0; i < n; i++) {
     const x = Math.round(gap * (i + 0.5) + (i % 2 ? 9 : -9)), y = ropeY(x) + 3, r = sizes[i % 8], len = lens[i % 8], k = kinds[i % 8];
     const cy = len + 6 + r;
-    G.items.push({x, y, r, len: cy, note: NOTES[(i * 3) % NOTES.length] / (r > 14 ? 2 : 1), s: new Spring(0, 0.12, 1 + len * 0.012), on: false, el: null});
+    const rest = (i % 2 ? 1 : -1) * (1.2 + (i % 3) * 0.6); // strings never hang perfectly straight
+    G.items.push({x, y, r, len: cy, sl: len - 5, rest, note: NOTES[(i * 3) % NOTES.length] / (r > 14 ? 2 : 1), s: new Spring(0, 0.12, 1 + len * 0.012), on: false, el: null, cords: null});
+    const cd = cordD(len - 5, rest);
     balls += `<g class="bb" data-i="${i}" transform="translate(${x} ${y.toFixed(2)})">
-      <line x1="0" y1="0" x2="0" y2="${len}" stroke="#c9a04a" stroke-width="1.5"/>
+      <ellipse cx="0" cy="-2" rx="3.4" ry="9" fill="none" stroke="#8f6a26" stroke-width="2.6"/>
+      <ellipse cx="0" cy="-2" rx="3.4" ry="9" fill="none" stroke="#f0cf7e" stroke-width="1.2" stroke-dasharray="1.6 2.2"/>
+      <path class="cord" d="${cd}" fill="none" stroke="#8f6a26" stroke-width="2.4" stroke-linecap="round"/>
+      <path class="cord" d="${cd}" fill="none" stroke="#f0cf7e" stroke-width="1.2" stroke-linecap="round" stroke-dasharray="1.6 2.2"/>
+      <circle cx="0" cy="${len - 3}" r="2.7" fill="none" stroke="#c9a04a" stroke-width="1.5"/>
       <rect x="-5" y="${len - 1}" width="10" height="7" rx="1.5" fill="#b8893a"/>
       <circle class="ball" cx="0" cy="${cy}" r="${r}" fill="url(#${k})"/>
       <ellipse cx="${-r * .35}" cy="${cy - r * .4}" rx="${r * .26}" ry="${r * .16}" fill="#fff" opacity=".55"/>
@@ -394,14 +400,25 @@ function buildGarland() {
     <path d="${d}" fill="none" stroke="#2f6b4a" stroke-width="5" stroke-linecap="round" transform="translate(0 -3)" opacity=".55"/>
     <path d="${d}" fill="none" stroke="#e9c46a" stroke-width="2" stroke-dasharray="2 10" stroke-linecap="round"/>
     ${balls}${holly}`;
-  $('orn').querySelectorAll('.bb').forEach(el => { G.items[+el.dataset.i].el = el; });
+  $('orn').querySelectorAll('.bb').forEach(el => { const b = G.items[+el.dataset.i]; b.el = el; b.cords = el.querySelectorAll('.cord'); });
 }
+// a twine cord from the rope tie to the cap ring; `bend` bows its middle sideways (px)
+function cordD(L, bend) { return `M0 6 Q${(bend * 2).toFixed(2)} ${(L / 2 + 3).toFixed(1)} 0 ${L}`; }
 function swingBauble(b) {
   if (b.on) return; b.on = true;
   run(dt => {
     b.s.step(dt);
+    // the cord trails the bauble: it bows against the direction of swing, more the faster it moves
+    const bend = b.rest + Math.max(-9, Math.min(9, b.s.v * 0.03));
+    const cd = cordD(b.sl, bend);
+    b.cords.forEach(c => c.setAttribute('d', cd));
     b.el.setAttribute('transform', `translate(${b.x} ${b.y.toFixed(2)}) rotate(${b.s.x.toFixed(2)})`);
-    if (b.s.done(0.05)) { b.s.snap(); b.el.setAttribute('transform', `translate(${b.x} ${b.y.toFixed(2)})`); b.on = false; return false; }
+    if (b.s.done(0.05)) {
+      b.s.snap(); b.on = false;
+      const rd = cordD(b.sl, b.rest); b.cords.forEach(c => c.setAttribute('d', rd));
+      b.el.setAttribute('transform', `translate(${b.x} ${b.y.toFixed(2)})`);
+      return false;
+    }
   });
 }
 // brushing through the garland pushes the baubles you pass (in the direction you move)
