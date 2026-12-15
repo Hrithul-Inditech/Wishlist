@@ -1,6 +1,6 @@
 # Secret Santa wishlist board
 
-A festive board where colleagues pin their Secret Santa wishlists as gift tags. It's a static site for GitHub Pages, and uses Firebase for sign-in and storage. Only people with an **@inditechme.com** email can sign in, read the board or add wishes.
+Secret Santa wishlist board for the **X-citing Carnival** on 26 December. Colleagues pin their wishlists as gift tags. It's a static site for GitHub Pages, and uses Firebase for sign-in and storage. Only people with an **@inditechme.com** email can sign in, read the board or add wishes.
 
 ## Files
 

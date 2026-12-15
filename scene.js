@@ -27,6 +27,7 @@ function start() {
 
   const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 60);
   const camBase = new THREE.Vector3(0, 2.3, 11);
+  const TREE_W = 4.2; // widest part of the tree (bottom tier + garland), in world units
   camera.position.copy(camBase);
   const look = new THREE.Vector3(0, 1.85, 0);
 
@@ -154,7 +155,7 @@ function start() {
   gift(0.55, 0.5, 0.55, 0x8a1730, 'gold', -0.55, -1.4, 0.8);
 
   // soft cast shadow under the tree
-  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(6.5, 6.5), new THREE.MeshBasicMaterial({ map: tex([[0, 'rgba(20,0,6,.6)'], [0.6, 'rgba(20,0,6,.25)'], [1, 'rgba(20,0,6,0)']]), transparent: true, depthWrite: false }));
+  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 5.2), new THREE.MeshBasicMaterial({ map: tex([[0, 'rgba(20,0,6,.6)'], [0.6, 'rgba(20,0,6,.25)'], [1, 'rgba(20,0,6,0)']]), transparent: true, depthWrite: false }));
   shadow.rotation.x = -Math.PI / 2; shadow.position.y = -0.19; world.add(shadow);
 
   // ---- falling sparkles ----
@@ -162,7 +163,7 @@ function start() {
   const NS = innerWidth < 700 ? 240 : 520;
   const sp = new Float32Array(NS * 3), spd = new Float32Array(NS);
   for (let i = 0; i < NS; i++) {
-    sp[i * 3] = (rnd() - 0.5) * 14; sp[i * 3 + 1] = rnd() * 9 - 1; sp[i * 3 + 2] = (rnd() - 0.5) * 8;
+    sp[i * 3] = rnd() * 15 - 11; sp[i * 3 + 1] = rnd() * 9 - 1; sp[i * 3 + 2] = (rnd() - 0.5) * 8;
     spd[i] = 0.25 + rnd() * 0.55;
   }
   const snowG = new THREE.BufferGeometry(); snowG.setAttribute('position', new THREE.BufferAttribute(sp, 3));
@@ -323,8 +324,13 @@ function start() {
     if (!w || !h) return;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    camBase.z = camera.aspect < 0.85 ? 14 : camera.aspect < 1.2 ? 12.2 : 11;
+    // Frame the tree against the right edge so its right quarter is cut off (3/4 visible).
+    const ppu = h / (2 * camBase.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))); // pixels per world unit at the tree
+    const tw = TREE_W * ppu, cx = w - tw / 4;
+    camera.setViewOffset(w, h, w / 2 - cx, -0.32 * ppu, w, h); // nudge down so the star's glow isn't clipped
     camera.updateProjectionMatrix();
+    host.style.setProperty('--cx', cx + 'px');
+    if (hint) { const half = hint.offsetWidth / 2 + 14; hint.style.left = Math.max(half, Math.min(w - half, cx - tw / 2 - half + 8)) + 'px'; } // beside the tree, not over the gifts
     wake();
   });
   sizer.observe(host);
